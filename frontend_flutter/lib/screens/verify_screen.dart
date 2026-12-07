@@ -12,7 +12,9 @@ import '../services/marking.dart';
 import '../services/matching.dart';
 import '../services/ocr_ranking.dart';
 import '../services/ocr_service.dart';
+import '../services/online_lookup.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/online_lookup_card.dart';
 import '../widgets/verdict_widgets.dart';
 
 class VerifyScreen extends StatefulWidget {
@@ -31,6 +33,19 @@ class _VerifyScreenState extends State<VerifyScreen> {
   VerifyOutcome? _outcome;
   bool _busy = false;
 
+  // Online lookup (items not in the catalogue) - see services/online_lookup.dart.
+  OnlineLookupResult? _online;
+  bool _onlineBusy = false;
+  String? _onlineError;
+  /// The photo behind the current result, if it came from the camera: an
+  /// online lookup then sends the picture, not just the marking text.
+  Uint8List? _photo;
+  String _lastRaw = '';
+  String _lastOcrText = '';
+  /// Bumped on every new verification so a slow lookup for an earlier item
+  /// never lands on a newer result.
+  int _generation = 0;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -40,6 +55,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 
   void _verifyTyped() {
+    _photo = null;
     final extra = _extraLines.text.trim();
     _runVerify(_controller.text,
         ocrText: extra.isEmpty ? '' : '${_controller.text.trim()}\n$extra');
@@ -48,7 +64,15 @@ class _VerifyScreenState extends State<VerifyScreen> {
   Future<void> _runVerify(String raw, {String mode = 'manual', String ocrText = '',
       String imageRef = '', String symbology = ''}) async {
     if (raw.trim().isEmpty) return;
-    setState(() => _busy = true);
+    _generation++;
+    _lastRaw = raw;
+    _lastOcrText = ocrText;
+    setState(() {
+      _busy = true;
+      _online = null;
+      _onlineError = null;
+      _onlineBusy = false;
+    });
     VerifyOutcome outcome;
     try {
       outcome = await widget.app.verify(raw, mode: mode, ocrText: ocrText,
@@ -77,6 +101,52 @@ class _VerifyScreenState extends State<VerifyScreen> {
       _outcome = outcome;
       _busy = false;
     });
+    // Not in the catalogue: go online automatically (Settings > Online lookup).
+    if (outcome.verdict.result == 'not_found' && widget.app.onlineAutoSearch &&
+        widget.app.onlineLookupAvailable) {
+      _searchOnline();
+    }
+  }
+
+  Future<void> _searchOnline() async {
+    final gen = _generation;
+    setState(() { _onlineBusy = true; _onlineError = null; });
+    OnlineLookupResult? r;
+    String? err;
+    try {
+      final photo = _photo;
+      if (photo != null) {
+        final hint = [_lastRaw, _lastOcrText].where((x) => x.trim().isNotEmpty)
+            .toSet().join('\n');
+        r = await widget.app.onlineLookupImage(photo, hint: hint);
+      } else {
+        r = await widget.app.onlineLookupMarking(_lastRaw,
+            otherLines: _extraLines.text.trim());
+      }
+    } catch (e) {
+      err = e.toString();
+    }
+    if (!mounted || gen != _generation) return;
+    if (r != null && r.chineseFound) {
+      try {
+        if (await Vibration.hasVibrator()) {
+          Vibration.vibrate(pattern: [0, 300, 120, 300, 120, 300, 120, 600]);
+        }
+      } catch (_) {/* no vibrator on this platform */}
+    }
+    if (!mounted || gen != _generation) return;
+    setState(() { _onlineBusy = false; _online = r; _onlineError = err; });
+  }
+
+  /// Photo of a module / PCB / unmarked part: skip the catalogue and identify
+  /// it online from the picture.
+  void _identifyPhotoOnline(Uint8List bytes, String hint) {
+    _generation++;
+    _photo = bytes;
+    _lastRaw = hint;
+    _lastOcrText = '';
+    setState(() { _outcome = null; _online = null; _onlineError = null; });
+    _searchOnline();
   }
 
   static bool get _cameraScanSupported =>
@@ -102,6 +172,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
     if (result != null) {
       _controller.text = result.$1.replaceAll(RegExp(r'[\x00-\x1f]'), ' ').trim();
       _extraLines.clear();
+      _photo = null;
       _runVerify(result.$1, mode: result.$2 == 'qrCode' ? 'qr' : 'barcode',
           symbology: result.$2);
     }
@@ -159,8 +230,13 @@ class _VerifyScreenState extends State<VerifyScreen> {
       context: context, isScrollControlled: true,
       builder: (_) => _OcrUploadSheet(
         app: widget.app, bytes: bytes, path: path,
+        onOnlineIdentify: (hint) {
+          Navigator.pop(context);
+          _identifyPhotoOnline(bytes, hint);
+        },
         onResolved: (raw, fullText, imageRef) {
           Navigator.pop(context);
+          _photo = bytes;
           _controller.text = raw;
           // Show what OCR read so the inspector can see/correct the other lines.
           _extraLines.text = fullText;
@@ -233,7 +309,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
             Wrap(spacing: 6, runSpacing: 6, children: samples.map((s) => OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 12)),
-              onPressed: () { _controller.text = s.$1; _extraLines.clear(); _runVerify(s.$1); },
+              onPressed: () {
+                _controller.text = s.$1; _extraLines.clear(); _photo = null; _runVerify(s.$1);
+              },
               child: Text.rich(TextSpan(children: [
                 TextSpan(text: s.$1, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 12)),
                 TextSpan(text: '  \u00b7 ${s.$2}', style: TextStyle(color: t.silk, fontSize: 12)),
@@ -241,11 +319,23 @@ class _VerifyScreenState extends State<VerifyScreen> {
             )).toList()),
           ]),
         )),
+        if (_outcome == null && (_onlineBusy || _online != null || _onlineError != null)) ...[
+          const SizedBox(height: 14),
+          if (_photo != null) ClipRRect(borderRadius: BorderRadius.circular(4),
+              child: Image.memory(_photo!, height: 160, fit: BoxFit.contain)),
+          const SizedBox(height: 8),
+          _onlineCard(),
+        ],
         if (_outcome != null) ...[
           const SizedBox(height: 14),
           _StatusStrip(outcome: _outcome!),
           const SizedBox(height: 8),
           VerdictBanner(verdict: _outcome!.verdict),
+          if (_online != null || _onlineBusy || _onlineError != null ||
+              const {'not_found', 'unknown_origin'}.contains(_outcome!.verdict.result)) ...[
+            const SizedBox(height: 14),
+            _onlineCard(),
+          ],
           const SizedBox(height: 14),
           _EvidenceCard(outcome: _outcome!),
           if (_outcome!.marking.findings.isNotEmpty) ...[
@@ -262,6 +352,20 @@ class _VerifyScreenState extends State<VerifyScreen> {
           _ComponentCard(match: _outcome!.match),
         ],
       ]),
+    );
+  }
+
+  Widget _onlineCard() {
+    final app = widget.app;
+    final available = app.onlineLookupAvailable;
+    return OnlineLookupCard(
+      result: _online, busy: _onlineBusy, error: _onlineError,
+      onSearch: available && (_lastRaw.trim().isNotEmpty || _photo != null)
+          ? _searchOnline : null,
+      searchLabel: _photo != null ? 'SEARCH ONLINE WITH THIS PHOTO' : 'SEARCH ONLINE',
+      unavailableNote: available ? null
+          : 'Online lookup is not set up: sign in to a DCOV server that has it enabled, or '
+            'add an online lookup API key in Settings (administrator). Needs internet.',
     );
   }
 
@@ -576,8 +680,10 @@ class _OcrUploadSheet extends StatefulWidget {
   final Uint8List bytes;
   final String path;
   final void Function(String raw, String fullText, String imageRef) onResolved;
+  /// Identify the photo online instead (modules, PCBs, unmarked parts).
+  final void Function(String hint) onOnlineIdentify;
   const _OcrUploadSheet({required this.app, required this.bytes, required this.path,
-      required this.onResolved});
+      required this.onResolved, required this.onOnlineIdentify});
   @override
   State<_OcrUploadSheet> createState() => _OcrUploadSheetState();
 }
@@ -728,6 +834,22 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
                 }
               },
               child: const Text('VERIFY THIS MARKING')),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: widget.app.onlineLookupAvailable
+                  ? () => widget.onOnlineIdentify(
+                      [_manual.text.trim(), _fullText.trim()].where((x) => x.isNotEmpty)
+                          .toSet().join('\n'))
+                  : null,
+              icon: const Icon(Icons.travel_explore, size: 18),
+              label: const Text('IDENTIFY ONLINE FROM PHOTO')),
+            const SizedBox(height: 4),
+            Text(widget.app.onlineLookupAvailable
+                ? 'For drone modules, PCBs, motors, cameras or parts without a readable '
+                  'marking: the photo is researched online for maker and country of origin.'
+                : 'Online identification needs a server with online lookup, or an online '
+                  'lookup API key in Settings, and an internet connection.',
+                style: TextStyle(fontSize: 11.5, color: t.ink2)),
           ]),
         ),
       ),

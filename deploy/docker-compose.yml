@@ -52,6 +52,8 @@ services:
     environment:
       DCOV_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-dcov}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-dcov}
       DCOV_SECRET_KEY: ${DCOV_SECRET_KEY:?set DCOV_SECRET_KEY in deploy/.env}
+      # Optional: enables online lookup of parts not in the catalogue.
+      DCOV_ANTHROPIC_API_KEY: ${DCOV_ANTHROPIC_API_KEY:-}
       DCOV_ENVIRONMENT: production
       DCOV_CORS_ORIGINS: '["https://${DCOV_DOMAIN:-localhost}"]'
       # Safe to hardcode true: backend is unreachable except through the

@@ -76,6 +76,19 @@ class Settings(BaseSettings):
     ocr_gpu: bool = False
     tesseract_cmd: str | None = None
 
+    # --- online lookup (components not in the catalogue) -------------------
+    # Researches unknown markings / photos on the web through the Claude API
+    # (server-side web search + fetch). Off unless an API key is configured:
+    #   DCOV_ANTHROPIC_API_KEY=sk-ant-...   (ANTHROPIC_API_KEY is also read)
+    anthropic_api_key: str = Field(
+        default_factory=lambda: __import__("os").environ.get("ANTHROPIC_API_KEY", ""))
+    online_lookup_enabled: bool = True
+    online_lookup_model: str = "claude-opus-5-5"
+    online_lookup_effort: str = "high"      # low | medium | high | xhigh | max
+    online_lookup_max_searches: int = 8
+    online_lookup_max_fetches: int = 6
+    online_lookup_timeout_seconds: float = 240.0
+
     @field_validator("upload_dir", "report_dir", "backup_dir")
     @classmethod
     def _mkdir(cls, v: Path) -> Path:

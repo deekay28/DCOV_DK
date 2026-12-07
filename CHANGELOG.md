@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (unreleased) — online lookup of parts not in the catalogue
+
+- **Added: online lookup.** A marking or photo that is not in the catalogue is
+  researched on the web (Claude with server-side web search / fetch): maker,
+  country of origin, rebranded / OEM / resold products traced to the real
+  manufacturer. Any China link → flashing red **CHINESE ORIGIN COMPONENT
+  FOUND**, vibration and a notification. Never GREEN; never edits the
+  catalogue. Photos of modules / PCBs can be identified online directly
+  (**IDENTIFY ONLINE FROM PHOTO**). Runs through the server
+  (`DCOV_ANTHROPIC_API_KEY`, audited, `/api/v1/online/*`) or straight from the
+  phone with a key saved in Settings. See `docs/ONLINE_LOOKUP.md`.
+
 ## 1.2.0 (build 4) — 2026-10-04 — offline mode, part 1
 
 Goal: run DCOV with no server and no network at all.

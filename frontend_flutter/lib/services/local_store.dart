@@ -30,6 +30,10 @@ class LocalStore {
   static const _kSecureSessionKey = 'dcov.session'; // key within secure storage
   static const _kAppLockPin = 'dcov.app_lock_pin';   // local screen-lock PIN, secure storage
   static const _kAutoLockMinutes = 'dcov.auto_lock_minutes'; // 0 = disabled
+  static const _kOnlineAutoSearch = 'dcov.online_auto_search';
+  /// Claude API key for online lookup straight from this device (no server).
+  /// A billing credential - secure storage, never shared_preferences.
+  static const kOnlineApiKey = 'dcov.online_api_key';
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
@@ -92,6 +96,10 @@ class LocalStore {
   Future<void> setAutoLockMinutes(int minutes) => _prefs.setInt(_kAutoLockMinutes, minutes);
 
   // ---- settings --------------------------------------------------------- //
+  /// Search online automatically when a marking/photo is not in the catalogue.
+  bool get onlineAutoSearch => _prefs.getBool(_kOnlineAutoSearch) ?? true;
+  Future<void> setOnlineAutoSearch(bool v) => _prefs.setBool(_kOnlineAutoSearch, v);
+
   /// Empty until the user sets it. There is no sensible default for a phone:
   /// 127.0.0.1 is the phone itself, 10.0.2.2 only exists in the Android
   /// emulator, and the LAN IP of the PC running the backend is site-specific.

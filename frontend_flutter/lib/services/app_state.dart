@@ -11,6 +11,7 @@ import 'local_accounts.dart';
 import 'local_store.dart';
 import 'marking.dart';
 import 'matching.dart';
+import 'online_lookup.dart';
 
 /// Where a result came from - shown on every result so a field user never
 /// mistakes a device-only check for a centrally recorded one.
@@ -212,6 +213,11 @@ class AppState extends ChangeNotifier {
     }
     await _loadAppLockState();
     _armInactivityTimer();
+    try {
+      _onlineApiKey = await store.readSecret(LocalStore.kOnlineApiKey);
+    } catch (_) {
+      _onlineApiKey = null;
+    }
 
     try {
       Connectivity().onConnectivityChanged.listen((results) {
@@ -497,6 +503,7 @@ class AppState extends ChangeNotifier {
 
   // ------------------------------------------------------------- auth -- //
   Future<void> login(String username, String password) async {
+    _serverOnlineLookup = null;
     final s = await api.login(username, password, store.deviceId);
     session = s;
     await store.saveSession(s);
@@ -508,6 +515,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _serverOnlineLookup = null;
     await api.logout();
     session = null;
     api.accessToken = null;
@@ -583,6 +591,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setBaseUrl(String url) async {
+    _serverOnlineLookup = null;
     final clean = normaliseServerUrl(url) ?? url.trim();
     await store.setBaseUrl(clean);
     api.baseUrl = clean;
@@ -747,6 +756,109 @@ class AppState extends ChangeNotifier {
         marking: marking, serverVerdict: serverVerdict, status: status, scanId: scanId,
         clientUuid: clientUuid, operator: operator, at: at, serverNotes: serverNotes,
         repeatOf: repeatOf, syncError: syncError);
+  }
+
+  // ------------------------------------------------------ online lookup -- //
+  // For markings / photos the catalogue does not know. See
+  // services/online_lookup.dart for the verdict rules. Routed through the
+  // signed-in server when it has a key configured (audited, key never on the
+  // phone), otherwise straight to the Claude API with a device key.
+  String? _onlineApiKey;
+  bool? _serverOnlineLookup; // null = not asked yet this session
+
+  bool get hasDeviceOnlineKey => (_onlineApiKey ?? '').isNotEmpty;
+  bool get onlineAutoSearch => store.onlineAutoSearch;
+  /// Who may enter or remove the device API key (a billing credential).
+  bool get canConfigureOnlineKey =>
+      localUser == null ? (session == null || session!.role == 'administrator')
+          : localUser!.canManageUsers;
+
+  /// True when a lookup has a route: a signed-in server (that has not said
+  /// it is unconfigured) or a key on this device.
+  bool get onlineLookupAvailable =>
+      hasDeviceOnlineKey || (session != null && online && _serverOnlineLookup != false);
+
+  String get onlineLookupRoute => (session != null && online && _serverOnlineLookup == true)
+      ? 'DCOV server (key held on the server, lookups audited)'
+      : hasDeviceOnlineKey ? 'Directly from this device (device API key)'
+      : (session != null && online && _serverOnlineLookup == null)
+          ? 'DCOV server (not checked yet)' : 'Not configured';
+
+  Future<void> setOnlineAutoSearch(bool v) async {
+    await store.setOnlineAutoSearch(v);
+    notifyListeners();
+  }
+
+  Future<void> setDeviceOnlineKey(String? key) async {
+    final k = key?.trim();
+    _onlineApiKey = (k == null || k.isEmpty) ? null : k;
+    await store.writeSecret(LocalStore.kOnlineApiKey, _onlineApiKey);
+    notifyListeners();
+  }
+
+  Future<bool> _serverCanLookup() async {
+    if (session == null || !online || !await ensureFreshToken()) return false;
+    if (_serverOnlineLookup != null) return _serverOnlineLookup!;
+    try {
+      _serverOnlineLookup = await api.onlineStatus();
+    } on ApiException catch (e) {
+      // 404: a server older than this feature.
+      if (e.statusCode == 404 || e.statusCode == 403) _serverOnlineLookup = false;
+      return false;
+    } catch (_) {
+      return false;
+    }
+    return _serverOnlineLookup!;
+  }
+
+  Future<OnlineLookupResult> onlineLookupMarking(String marking, {String otherLines = ''}) =>
+      _onlineLookup(
+        server: () async => OnlineLookupResult.fromReport(
+            await api.onlineLookup(marking, otherLines: otherLines),
+            query: marking, kind: 'marking', via: 'server'),
+        device: (d) => d.lookupMarking(marking, otherLines: otherLines),
+        label: marking);
+
+  Future<OnlineLookupResult> onlineLookupImage(Uint8List bytes, {String hint = ''}) =>
+      _onlineLookup(
+        server: () async => OnlineLookupResult.fromReport(
+            await api.onlineLookupImage(bytes, hint: hint,
+                mediaType: sniffImageType(bytes) ?? 'image/jpeg'),
+            query: hint.isNotEmpty ? hint : 'photo', kind: 'image', via: 'server'),
+        device: (d) => d.lookupImage(bytes, hint: hint),
+        label: hint.isNotEmpty ? hint : 'photo');
+
+  Future<OnlineLookupResult> _onlineLookup({
+    required Future<OnlineLookupResult> Function() server,
+    required Future<OnlineLookupResult> Function(DirectClaudeLookup) device,
+    required String label,
+  }) async {
+    recordActivity();
+    OnlineLookupResult? result;
+    String? serverError;
+    if (await _serverCanLookup()) {
+      try {
+        result = await server();
+      } on ApiException catch (e) {
+        if (e.statusCode == 503) _serverOnlineLookup = false;
+        serverError = e.message;
+      } catch (e) {
+        serverError = 'Server unreachable ($e)';
+      }
+    }
+    if (result == null) {
+      if (!hasDeviceOnlineKey) {
+        throw OnlineLookupException(serverError ??
+            'Online lookup is not set up. Sign in to a DCOV server that has it enabled, or '
+            'ask an administrator to add an online lookup API key in Settings.');
+      }
+      result = await device(DirectClaudeLookup(_onlineApiKey!));
+    }
+    if (result.chineseFound) {
+      pushNotification(level: 'error', title: 'Chinese origin found online',
+          body: '"$label": ${result.verdict.headline}. ${result.summary}', route: 'history');
+    }
+    return result;
   }
 
   Future<void> _queuePendingScan(Map<String, dynamic> payload) async {
