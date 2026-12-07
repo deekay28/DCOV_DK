@@ -200,35 +200,6 @@ class DcovApiClient {
     return await _decode(r) as Map<String, dynamic>;
   }
 
-  // ------------------------------------------------------ online lookup -- //
-  /// Whether this server has online lookup configured (an API key).
-  Future<bool> onlineStatus() async {
-    final j = await _decode(await _http.get(_u('/online/status'), headers: _headers())
-        .timeout(timeout)) as Map<String, dynamic>;
-    return j['enabled'] == true;
-  }
-
-  /// Web research can take a minute or two - far longer than [timeout].
-  static const onlineLookupTimeout = Duration(minutes: 4);
-
-  Future<Map<String, dynamic>> onlineLookup(String marking, {String otherLines = ''}) async =>
-      await _decode(await _http.post(_u('/online/lookup'), headers: _headers(),
-          body: jsonEncode({'marking': marking, 'other_lines': otherLines}))
-          .timeout(onlineLookupTimeout)) as Map<String, dynamic>;
-
-  Future<Map<String, dynamic>> onlineLookupImage(Uint8List imageBytes,
-      {String hint = '', String mediaType = 'image/jpeg'}) async {
-    final req = http.MultipartRequest('POST', _u('/online/lookup-image'));
-    if (accessToken != null) req.headers['Authorization'] = 'Bearer $accessToken';
-    req.fields['hint'] = hint;
-    final parts = mediaType.split('/');
-    req.files.add(http.MultipartFile.fromBytes('image', imageBytes,
-        filename: 'photo.${parts.last == 'jpeg' ? 'jpg' : parts.last}',
-        contentType: MediaType(parts.first, parts.last)));
-    final streamed = await _http.send(req).timeout(onlineLookupTimeout);
-    return await _decode(await http.Response.fromStream(streamed)) as Map<String, dynamic>;
-  }
-
   /// Uploads scans captured offline in one round trip. The server treats a
   /// client_uuid it has already stored as a duplicate (never re-inserted), so
   /// retrying after a dropped connection is safe.

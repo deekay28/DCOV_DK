@@ -32,6 +32,3 @@ cryptography==44.0.0
 openpyxl==3.1.5
 pandas==2.2.3
 reportlab==4.2.5
-
-# --- online lookup (optional at runtime: only used when an API key is set) -
-anthropic>=2.17,<3

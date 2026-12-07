@@ -41,7 +41,6 @@ class _VerifyScreenState extends State<VerifyScreen> {
   /// online lookup then sends the picture, not just the marking text.
   Uint8List? _photo;
   String _lastRaw = '';
-  String _lastOcrText = '';
   /// Bumped on every new verification so a slow lookup for an earlier item
   /// never lands on a newer result.
   int _generation = 0;
@@ -65,8 +64,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
       String imageRef = '', String symbology = ''}) async {
     if (raw.trim().isEmpty) return;
     _generation++;
+    _photoLines = null;
     _lastRaw = raw;
-    _lastOcrText = ocrText;
     setState(() {
       _busy = true;
       _online = null;
@@ -101,28 +100,20 @@ class _VerifyScreenState extends State<VerifyScreen> {
       _outcome = outcome;
       _busy = false;
     });
-    // Not in the catalogue: go online automatically (Settings > Online lookup).
-    if (outcome.verdict.result == 'not_found' && widget.app.onlineAutoSearch &&
-        widget.app.onlineLookupAvailable) {
-      _searchOnline();
+    // Not in the catalogue: check the maker table at once (offline), and the
+    // web too when automatic web search is on (Settings > Origin lookup).
+    if (outcome.verdict.result == 'not_found') {
+      _searchOnline(web: widget.app.onlineAutoSearch);
     }
   }
 
-  Future<void> _searchOnline() async {
+  Future<void> _searchOnline({bool web = true}) async {
     final gen = _generation;
     setState(() { _onlineBusy = true; _onlineError = null; });
     OnlineLookupResult? r;
     String? err;
     try {
-      final photo = _photo;
-      if (photo != null) {
-        final hint = [_lastRaw, _lastOcrText].where((x) => x.trim().isNotEmpty)
-            .toSet().join('\n');
-        r = await widget.app.onlineLookupImage(photo, hint: hint);
-      } else {
-        r = await widget.app.onlineLookupMarking(_lastRaw,
-            otherLines: _extraLines.text.trim());
-      }
+      r = await widget.app.onlineLookupMarking(_lastRaw, web: web);
     } catch (e) {
       err = e.toString();
     }
@@ -138,15 +129,49 @@ class _VerifyScreenState extends State<VerifyScreen> {
     setState(() { _onlineBusy = false; _online = r; _onlineError = err; });
   }
 
-  /// Photo of a module / PCB / unmarked part: skip the catalogue and identify
-  /// it online from the picture.
-  void _identifyPhotoOnline(Uint8List bytes, String hint) {
-    _generation++;
-    _photo = bytes;
-    _lastRaw = hint;
-    _lastOcrText = '';
-    setState(() { _outcome = null; _online = null; _onlineError = null; });
-    _searchOnline();
+  // ---- photo of a board / module: check every marking read from it -------- //
+  List<PhotoLine>? _photoLines;
+  bool _photoBusy = false;
+
+  /// Every marking the on-device OCR read from the photo is checked against
+  /// the catalogue; those not in it go through the free origin lookup. The
+  /// photo itself never leaves the phone - only the marking text is searched.
+  Future<void> _checkPhoto(Uint8List bytes, List<String> markings) async {
+    final gen = ++_generation;
+    final app = widget.app;
+    final lines = <PhotoLine>[];
+    setState(() {
+      _photo = bytes; _outcome = null; _online = null; _onlineError = null;
+      _photoLines = lines; _photoBusy = true;
+    });
+    for (final m in markings.toSet().take(10)) {
+      final (_, v) = app.quickCheck(m);
+      final line = PhotoLine(m, v);
+      lines.add(line);
+      if (mounted && gen == _generation) setState(() {});
+      if (v.result == 'not_found') {
+        try {
+          line.online = await app.onlineLookupMarking(m, web: app.onlineAutoSearch,
+              notify: false);
+        } catch (_) {/* line stays catalogue-only */}
+        if (!mounted || gen != _generation) return;
+        setState(() {});
+      }
+    }
+    if (!mounted || gen != _generation) return;
+    final red = lines.any((l) => l.isRed);
+    if (red) {
+      app.pushNotification(level: 'error', title: 'Chinese origin found in photo',
+          body: lines.where((l) => l.isRed).map((l) => l.marking).join(', '),
+          route: 'history');
+      try {
+        if (await Vibration.hasVibrator()) {
+          Vibration.vibrate(pattern: [0, 300, 120, 300, 120, 300, 120, 600]);
+        }
+      } catch (_) {/* no vibrator on this platform */}
+    }
+    if (!mounted || gen != _generation) return;
+    setState(() => _photoBusy = false);
   }
 
   static bool get _cameraScanSupported =>
@@ -230,9 +255,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
       context: context, isScrollControlled: true,
       builder: (_) => _OcrUploadSheet(
         app: widget.app, bytes: bytes, path: path,
-        onOnlineIdentify: (hint) {
+        onCheckAll: (markings) {
           Navigator.pop(context);
-          _identifyPhotoOnline(bytes, hint);
+          _checkPhoto(bytes, markings);
         },
         onResolved: (raw, fullText, imageRef) {
           Navigator.pop(context);
@@ -319,12 +344,12 @@ class _VerifyScreenState extends State<VerifyScreen> {
             )).toList()),
           ]),
         )),
-        if (_outcome == null && (_onlineBusy || _online != null || _onlineError != null)) ...[
+        if (_outcome == null && _photoLines != null) ...[
           const SizedBox(height: 14),
           if (_photo != null) ClipRRect(borderRadius: BorderRadius.circular(4),
               child: Image.memory(_photo!, height: 160, fit: BoxFit.contain)),
           const SizedBox(height: 8),
-          _onlineCard(),
+          PhotoCheckCard(lines: _photoLines!, busy: _photoBusy),
         ],
         if (_outcome != null) ...[
           const SizedBox(height: 14),
@@ -355,19 +380,11 @@ class _VerifyScreenState extends State<VerifyScreen> {
     );
   }
 
-  Widget _onlineCard() {
-    final app = widget.app;
-    final available = app.onlineLookupAvailable;
-    return OnlineLookupCard(
-      result: _online, busy: _onlineBusy, error: _onlineError,
-      onSearch: available && (_lastRaw.trim().isNotEmpty || _photo != null)
-          ? _searchOnline : null,
-      searchLabel: _photo != null ? 'SEARCH ONLINE WITH THIS PHOTO' : 'SEARCH ONLINE',
-      unavailableNote: available ? null
-          : 'Online lookup is not set up: sign in to a DCOV server that has it enabled, or '
-            'add an online lookup API key in Settings (administrator). Needs internet.',
-    );
-  }
+  Widget _onlineCard() => OnlineLookupCard(
+        result: _online, busy: _onlineBusy, error: _onlineError,
+        marking: _lastRaw,
+        onSearch: _lastRaw.trim().isNotEmpty ? () => _searchOnline() : null,
+      );
 
   List<(String, String)> _sampleChips(ComponentIndex index) {
     ComponentRow? pick(String v) => index.rows.cast<ComponentRow?>().firstWhere(
@@ -681,9 +698,10 @@ class _OcrUploadSheet extends StatefulWidget {
   final String path;
   final void Function(String raw, String fullText, String imageRef) onResolved;
   /// Identify the photo online instead (modules, PCBs, unmarked parts).
-  final void Function(String hint) onOnlineIdentify;
+  /// Check every marking read from the photo (boards, modules).
+  final void Function(List<String> markings) onCheckAll;
   const _OcrUploadSheet({required this.app, required this.bytes, required this.path,
-      required this.onResolved, required this.onOnlineIdentify});
+      required this.onResolved, required this.onCheckAll});
   @override
   State<_OcrUploadSheet> createState() => _OcrUploadSheetState();
 }
@@ -836,19 +854,18 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
               child: const Text('VERIFY THIS MARKING')),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: widget.app.onlineLookupAvailable
-                  ? () => widget.onOnlineIdentify(
-                      [_manual.text.trim(), _fullText.trim()].where((x) => x.isNotEmpty)
-                          .toSet().join('\n'))
-                  : null,
-              icon: const Icon(Icons.travel_explore, size: 18),
-              label: const Text('IDENTIFY ONLINE FROM PHOTO')),
+              onPressed: _candidates.isEmpty && _manual.text.trim().isEmpty ? null
+                  : () => widget.onCheckAll([
+                      ..._candidates,
+                      if (_manual.text.trim().isNotEmpty) _manual.text.trim(),
+                    ]),
+              icon: const Icon(Icons.grid_view, size: 18),
+              label: Text('CHECK ALL ${_candidates.isEmpty ? '' : '${_candidates.length} '}'
+                  'MARKINGS IN PHOTO')),
             const SizedBox(height: 4),
-            Text(widget.app.onlineLookupAvailable
-                ? 'For drone modules, PCBs, motors, cameras or parts without a readable '
-                  'marking: the photo is researched online for maker and country of origin.'
-                : 'Online identification needs a server with online lookup, or an online '
-                  'lookup API key in Settings, and an internet connection.',
+            Text('For a PCB, flight controller or module: every chip marking read from the '
+                'photo is checked against the catalogue and the free origin lookup. The photo '
+                'stays on this phone; only the marking text is searched online.',
                 style: TextStyle(fontSize: 11.5, color: t.ink2)),
           ]),
         ),

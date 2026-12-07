@@ -120,16 +120,15 @@ Chinese part in a non-critical subsystem is RED *and* "PERMITTED BY POLICY".
 - **RED** requires any of: catalogue `is_chinese = YES` (any tier), or a red marking finding on the unit.
 - Everything else is **YELLOW** or **GREY** = manual review.
 
-## 10. Online lookup (items not in the catalogue)
+## 10. Free origin lookup (items not in the catalogue)
 
-Only for markings/photos with no catalogue match (or on request for
-"origin not found"). Web research by Claude; the colour is decided in code by
-`classify()` (`backend/app/services/online_lookup.py`) /
-`classifyOnline()` (`frontend_flutter/lib/services/online_lookup.dart`):
-any item with China origin (made/assembled in PRC incl. HK/Macau, PRC-HQ maker,
-or rebrand of such a product, even when sold by a non-Chinese seller) →
-**RED** `CHINESE ORIGIN COMPONENT FOUND` (flashing); all items non-Chinese →
-**YELLOW** `NO CHINESE ORIGIN FOUND ONLINE - NOT A CLEARANCE`; otherwise
-YELLOW/GREY manual review. A reported country naming China overrides a "NO"
-flag. Online results are not catalogue evidence and never produce GREEN.
-Details: `docs/ONLINE_LOOKUP.md`.
+Only for markings with no catalogue match. Offline maker table (part-number
+prefix → maker → country), then optionally a keyless DuckDuckGo search of the
+marking text and Wikidata for unknown makers. Colour decided by
+`classifyOnline()` (`frontend_flutter/lib/services/online_lookup.dart`): any
+China link → **RED** `CHINESE ORIGIN COMPONENT FOUND` (flashing; "POSSIBLE …
+CONFIRM" when it rests on a single listing); only non-Chinese makers →
+**YELLOW** `NO CHINESE LINK FOUND - NOT A CLEARANCE`; otherwise YELLOW/GREY
+manual review. A prefix-identified maker is not overridden by other makers
+named in web results (prevents "GD32 vs STM32" pages flagging ST parts).
+Never GREEN. Details: `docs/ONLINE_LOOKUP.md`.

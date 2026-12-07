@@ -1,148 +1,203 @@
-// Online lookup: verdict rules (same cases as backend/tests/test_online_lookup.py),
-// the direct Claude API loop against a mock HTTP client, and the flashing
-// banner widget.
+// Free origin lookup: verdict rules, the offline maker table, DuckDuckGo HTML
+// parsing, the web flow (mock HTTP - no network), and the flashing banner.
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:dcov_field/services/matching.dart';
 import 'package:dcov_field/services/online_lookup.dart';
 import 'package:dcov_field/theme/dcov_theme.dart';
 import 'package:dcov_field/widgets/online_lookup_card.dart';
 
-Map<String, dynamic> comp([Map<String, dynamic> kw = const {}]) => {
-      'name': 'MCU', 'part_number': 'X1', 'manufacturer': '', 'manufacturer_country': '',
-      'country_of_origin': '', 'brand_or_seller': '', 'is_chinese': 'UNKNOWN',
-      'chinese_link': '', 'rebranded_or_resold': false, 'confidence': 80,
-      'evidence': '', 'sources': [], ...kw,
-    };
+/// One DuckDuckGo HTML result block, in the shape html.duckduckgo.com serves.
+String ddgResult(String url, String title, String snippet) => '''
+<div class="result results_links results_links_deep web-result ">
+  <div class="links_main links_deep result__body">
+    <h2 class="result__title">
+      <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=${Uri.encodeComponent(url)}&amp;rut=abc">$title</a>
+    </h2>
+    <a class="result__snippet" href="//duckduckgo.com/l/?uddg=${Uri.encodeComponent(url)}">$snippet</a>
+  </div>
+</div>''';
 
-OnlineLookupResult result(List<Map<String, dynamic>> comps) => OnlineLookupResult.fromReport(
-    {'identified': comps.isNotEmpty, 'summary': '', 'components': comps},
-    query: 'q', kind: 'marking', via: 'device');
+String ddgPage(List<String> results) =>
+    '<html><body><div id="links" class="results">${results.join()}</div></body></html>';
+
+MockClient web({String ddg = '', Map<String, String> wikidata = const {}, int status = 200}) =>
+    MockClient((req) async {
+      if (req.url.host == 'html.duckduckgo.com') return http.Response(ddg, status);
+      if (req.url.host == 'www.wikidata.org') {
+        final action = req.url.queryParameters['action']!;
+        return http.Response(wikidata[action] ?? '{}', 200);
+      }
+      return http.Response('', 404);
+    });
+
+OnlineComponent c(String isChinese, {int conf = 80, String maker = ''}) =>
+    OnlineComponent(isChinese: isChinese, confidence: conf, manufacturer: maker);
 
 void main() {
+  late MakerKb kb;
+  setUpAll(() {
+    kb = MakerKb.fromJson(jsonDecode(File('assets/data/maker_origin.json').readAsStringSync())
+        as Map<String, dynamic>);
+  });
+
   group('verdict', () {
-    test('Chinese component flashes red', () {
-      final v = result([comp({'is_chinese': 'YES', 'confidence': 90})]).verdict;
+    test('Chinese link flashes red', () {
+      final v = classifyOnline([c('YES', conf: 90)]);
       expect(v.banner, 'RED');
       expect(v.flash, isTrue);
       expect(v.headline, 'CHINESE ORIGIN COMPONENT FOUND');
     });
-
-    test('low confidence Chinese is still red, asks to confirm', () {
-      final v = result([comp({'is_chinese': 'YES', 'confidence': 40})]).verdict;
-      expect(v.banner, 'RED');
-      expect(v.headline, contains('CONFIRM'));
+    test('weak Chinese link is red but asks to confirm', () {
+      expect(classifyOnline([c('YES', conf: 55)]).headline, contains('CONFIRM'));
     });
-
-    test('rebranded part made in China is red even if the flag says NO', () {
-      final r = result([comp({'is_chinese': 'NO', 'brand_or_seller': 'US Drone Parts LLC',
-          'country_of_origin': 'Made in Shenzhen, China', 'rebranded_or_resold': true})]);
-      expect(r.verdict.banner, 'RED');
-      expect(r.components.single.isChinese, 'YES');
-    });
-
-    for (final c in ['Hong Kong', 'PRC', "People's Republic of China", 'CHN']) {
-      test('China spelling "$c"', () {
-        expect(result([comp({'country_of_origin': c})]).verdict.banner, 'RED');
-      });
-    }
-
-    for (final c in ['Taiwan', 'Taiwan (Republic of China)', 'ROC', 'Technology park, USA']) {
-      test('not China: "$c"', () {
-        expect(result([comp({'is_chinese': 'NO', 'country_of_origin': c})]).verdict.banner,
-            'YELLOW');
-      });
-    }
-
-    test('one Chinese part on a PCB makes the whole result red', () {
-      final v = result([comp({'is_chinese': 'NO', 'country_of_origin': 'Japan'}),
-          comp({'is_chinese': 'YES', 'part_number': 'GD32F103'})]).verdict;
-      expect(v.banner, 'RED');
-      expect(v.detail, contains('GD32F103'));
-    });
-
-    test('non-Chinese online is never green', () {
-      final v = result([comp({'is_chinese': 'NO', 'country_of_origin': 'Germany'})]).verdict;
+    test('non-Chinese maker is never green', () {
+      final v = classifyOnline([c('NO')]);
       expect(v.banner, 'YELLOW');
-      expect(v.result, 'non_chinese_online');
+      expect(v.headline, contains('NOT A CLEARANCE'));
     });
+    test('one Chinese finding among several makes it red', () {
+      expect(classifyOnline([c('NO'), c('YES', maker: 'GigaDevice')]).banner, 'RED');
+    });
+    test('nothing found is grey', () => expect(classifyOnline([]).banner, 'GREY'));
+    for (final s in ['China', 'Hong Kong', "People's Republic of China", 'Shenzhen, PRC']) {
+      test('"$s" is China', () => expect(textIsChinese([s]), isTrue));
+    }
+    for (final s in ['Taiwan', 'Taiwan (Republic of China)', 'Technology Park, USA', 'Unknown']) {
+      test('"$s" is not China', () => expect(textIsChinese([s]), isFalse));
+    }
+  });
 
-    test('nothing identified is grey', () {
-      expect(result([]).verdict.banner, 'GREY');
+  group('offline maker table', () {
+    test('bundled table loads', () => expect(kb.makers.length, greaterThan(100)));
+    test('Chinese chip prefixes', () {
+      for (final p in ['GD32F103C8T6', 'CH340G', 'ESP32-S3', 'AT32F403ACGT7', 'APM32F103',
+          'RK3588', 'UM980', 'EC25-E']) {
+        expect(kb.byPartNumber(p)?.$1.chinese, isTrue, reason: p);
+      }
+    });
+    test('non-Chinese and Taiwanese prefixes', () {
+      for (final p in ['STM32F405RGT6', 'W25Q128JVSIQ', 'ICM-42688-P', 'BMI088', 'NRF52840']) {
+        expect(kb.byPartNumber(p)?.$1.chinese, isFalse, reason: p);
+      }
+    });
+    test('longest prefix wins', () {
+      expect(kb.byPartNumber('MAX-M10S')!.$1.maker, 'u-blox');
+    });
+    test('name matching is whole-word', () {
+      expect(kb.mentionedIn('Made by SZ DJI Technology').map((m) => m.maker), contains('DJI'));
+      expect(kb.mentionedIn('adjustable djinn').map((m) => m.maker), isNot(contains('DJI')));
     });
   });
 
-  group('direct Claude API loop', () {
-    final report = {
-      'type': 'tool_use', 'id': 't1', 'name': kOnlineReportTool,
-      'input': {'identified': true, 'summary': 'GigaDevice MCU', 'components': [
-        comp({'part_number': 'GD32F103C8T6', 'manufacturer': 'GigaDevice',
-            'manufacturer_country': 'China', 'is_chinese': 'YES'})]},
-    };
-    final search = {'type': 'web_search_tool_result', 'tool_use_id': 's1', 'content': [
-      {'type': 'web_search_result', 'url': 'https://lcsc.com/x', 'title': 'LCSC'}]};
+  test('DuckDuckGo HTML parser decodes real URLs and snippets', () {
+    final hits = parseDuckDuckGoHtml(ddgPage([
+      ddgResult('https://www.lcsc.com/product/C1', 'GD32F103C8T6 &amp; more',
+          'Manufacturer: <b>GigaDevice</b> 32-bit MCU'),
+      ddgResult('https://example.org/x', 'Second', 'text'),
+    ]));
+    expect(hits, hasLength(2));
+    expect(hits.first.url, 'https://www.lcsc.com/product/C1');
+    expect(hits.first.title, 'GD32F103C8T6 & more');
+    expect(hits.first.snippet, 'Manufacturer: GigaDevice 32-bit MCU');
+  });
 
-    test('resumes pause_turn, collects sources, returns the report', () async {
-      final bodies = <Map<String, dynamic>>[];
-      final headers = <Map<String, String>>[];
-      final replies = [
-        {'content': [search], 'stop_reason': 'pause_turn', 'model': 'claude-opus-5-5'},
-        {'content': [report], 'stop_reason': 'tool_use', 'model': 'claude-opus-5-5'},
-      ];
-      final client = MockClient((req) async {
-        bodies.add(jsonDecode(req.body) as Map<String, dynamic>);
-        headers.add(req.headers);
-        return http.Response(jsonEncode(replies.removeAt(0)), 200);
-      });
-      final r = await DirectClaudeLookup('k', client: client).lookupMarking('GD32F103C8T6');
-      expect(bodies, hasLength(2));
-      expect((bodies[1]['messages'] as List).last['role'], 'assistant');
-      expect(headers.first['x-api-key'], 'k');
-      expect(headers.first['anthropic-version'], isNotEmpty);
-      final toolNames = (bodies.first['tools'] as List).map((t) => t['name']).toSet();
-      expect(toolNames, containsAll(['web_search', 'web_fetch', kOnlineReportTool]));
+  group('lookup', () {
+    test('offline: Chinese prefix is red with no network at all', () async {
+      final r = await FreeOriginLookup(kb, client: MockClient((_) async => throw 'no network'))
+          .lookupMarking('GD32F103C8T6', online: false);
       expect(r.verdict.headline, 'CHINESE ORIGIN COMPONENT FOUND');
-      expect(r.consultedSources.single.url, 'https://lcsc.com/x');
-      expect(r.via, 'device');
+      expect(r.via, 'offline');
+      expect(r.components.single.manufacturer, startsWith('GigaDevice'));
     });
 
-    test('rejected key gives an actionable message', () async {
-      final client = MockClient((req) async => http.Response(
-          jsonEncode({'type': 'error', 'error': {'type': 'authentication_error',
-              'message': 'invalid x-api-key'}}), 401));
-      expect(() => DirectClaudeLookup('bad', client: client).lookupMarking('X'),
-          throwsA(isA<OnlineLookupException>().having(
-              (e) => e.message, 'message', contains('Settings'))));
+    test('web: unknown part listed with a Chinese brand by a non-Chinese seller', () async {
+      final page = ddgPage([
+        ddgResult('https://shop.example.com/a', 'XR-500 VTX - US Drone Store',
+            'XR-500 video transmitter by Foxeer, ships from USA'),
+        ddgResult('https://example.com/b', 'XR500 review', 'The Foxeer XR500 is a VTX'),
+      ]);
+      final r = await FreeOriginLookup(kb, client: web(ddg: page)).lookupMarking('XR-500');
+      expect(r.via, 'web');
+      expect(r.verdict.banner, 'RED');
+      expect(r.components.first.manufacturer, 'Foxeer');
+      expect(r.components.first.sources, hasLength(2));
     });
 
-    test('photo is sent as an image block', () async {
-      Map<String, dynamic>? body;
-      final client = MockClient((req) async {
-        body = jsonDecode(req.body) as Map<String, dynamic>;
-        return http.Response(jsonEncode({'content': [report], 'stop_reason': 'tool_use'}), 200);
-      });
-      final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, ...List.filled(64, 0)]);
-      await DirectClaudeLookup('k', client: client).lookupImage(jpeg, hint: 'FC board');
-      final first = ((body!['messages'] as List).first['content'] as List).first as Map;
-      expect(first['type'], 'image');
-      expect(first['source']['media_type'], 'image/jpeg');
+    test('web: "Country of origin: CN" in a listing is red', () async {
+      final page = ddgPage([ddgResult('https://dist.example.com/p', 'ABC123XYZ',
+          'ABC123XYZ sensor. Country of Origin: CN. In stock.')]);
+      final r = await FreeOriginLookup(kb, client: web(ddg: page)).lookupMarking('ABC123XYZ');
+      expect(r.verdict.banner, 'RED');
+      expect(r.verdict.headline, contains('CONFIRM')); // a single listing
+    });
+
+    test('web: a GD32-vs-STM32 page does not make an ST part Chinese', () async {
+      final page = ddgPage([
+        ddgResult('https://a.example/1', 'GD32F103 vs STM32F103C8T6',
+            'GigaDevice GD32 clone of STM32F103C8T6'),
+        ddgResult('https://a.example/2', 'STM32F103C8T6 datasheet', 'STMicroelectronics MCU'),
+      ]);
+      final r = await FreeOriginLookup(kb, client: web(ddg: page)).lookupMarking('STM32F103C8T6');
+      expect(r.verdict.banner, 'YELLOW');
+    });
+
+    test('web: unknown manufacturer resolved through Wikidata', () async {
+      final page = ddgPage([ddgResult('https://d.example/q', 'QZ7788 regulator',
+          'QZ7788 LDO. Manufacturer: Zhongwei Semi | Package SOT-23')]);
+      final r = await FreeOriginLookup(kb, client: web(ddg: page, wikidata: {
+        'wbsearchentities': jsonEncode({'search': [
+          {'id': 'Q999', 'label': 'Zhongwei Semi', 'description': 'semiconductor company'}]}),
+        'wbgetentities': jsonEncode({'entities': {'Q999': {'claims': {'P17': [
+          {'mainsnak': {'datavalue': {'value': {'id': 'Q148'}}}}]}}}}),
+      })).lookupMarking('QZ7788');
+      expect(r.verdict.banner, 'RED');
+      expect(r.components.single.manufacturerCountry, 'China');
+    });
+
+    test('web failure falls back to the offline result with a note', () async {
+      final r = await FreeOriginLookup(kb, client: web(status: 503)).lookupMarking('ESP32-C3');
+      expect(r.verdict.banner, 'RED');
+      expect(r.notes.single, contains('HTTP 503'));
+    });
+
+    test('nothing anywhere is grey', () async {
+      final r = await FreeOriginLookup(kb, client: web(ddg: ddgPage([])))
+          .lookupMarking('ZZTOP999');
+      expect(r.verdict.banner, 'GREY');
     });
   });
 
-  testWidgets('Chinese result shows the flashing banner and the finding', (tester) async {
-    final r = result([comp({'is_chinese': 'YES', 'part_number': 'GD32F103C8T6',
-        'manufacturer': 'GigaDevice', 'brand_or_seller': 'Generic seller',
-        'rebranded_or_resold': true})]);
-    await tester.pumpWidget(MaterialApp(theme: DcovTheme.dark(),
-        home: Scaffold(body: SingleChildScrollView(child: OnlineLookupCard(result: r)))));
+  testWidgets('Chinese result shows the flashing banner', (tester) async {
+    final r = OnlineLookupResult(query: 'GD32F103C8T6', via: 'offline', summary: 's',
+        components: [OnlineComponent(partNumber: 'GD32F103C8T6', manufacturer: 'GigaDevice',
+            manufacturerCountry: 'China', isChinese: 'YES', confidence: 85)]);
+    await tester.pumpWidget(MaterialApp(theme: DcovTheme.dark(), home: Scaffold(
+        body: SingleChildScrollView(child: OnlineLookupCard(result: r, marking: 'GD32F103C8T6',
+            onSearch: () {})))));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('CHINESE ORIGIN COMPONENT FOUND'), findsOneWidget);
-    expect(find.textContaining('GD32F103C8T6'), findsWidgets);
     expect(find.text('CHINESE ORIGIN'), findsOneWidget);
-    // The pulse keeps running; unmount so the test ends cleanly.
+    expect(find.text('SEARCH IN BROWSER'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('photo check turns red if any marking is Chinese', (tester) async {
+    final ok = PhotoLine('BMI088', Verdict(result: 'non_chinese', banner: 'GREEN',
+        headline: 'NON-CHINESE COMPONENT'));
+    final bad = PhotoLine('CH340G', Verdict(result: 'not_found', banner: 'GREY',
+        headline: 'COMPONENT NOT FOUND'))
+      ..online = OnlineLookupResult(query: 'CH340G', via: 'offline', summary: '',
+          components: [OnlineComponent(manufacturer: 'WCH', isChinese: 'YES', confidence: 85)]);
+    await tester.pumpWidget(MaterialApp(theme: DcovTheme.dark(), home: Scaffold(
+        body: SingleChildScrollView(child: PhotoCheckCard(lines: [ok, bad])))));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('CHINESE ORIGIN COMPONENT FOUND'), findsWidgets); // banner + row
+    expect(find.textContaining('CH340G'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import auth, catalog, field_ops, insights, online
+from app.api import auth, catalog, field_ops, insights
 from app.core.config import settings
 from app.core.database import dispose, init_models, session_scope
 from app.services import repository
@@ -167,7 +167,6 @@ app.include_router(auth.router, prefix=API)
 app.include_router(catalog.router, prefix=API)
 app.include_router(field_ops.router, prefix=API)
 app.include_router(insights.router, prefix=API)
-app.include_router(online.router, prefix=API)
 
 
 @app.get("/health", tags=["ops"])

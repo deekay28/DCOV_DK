@@ -85,6 +85,12 @@ def manifest(s: str) -> str:
             s = s.replace("</manifest>", "    <queries>\n        <intent>\n            <action android:name="
                                          '"android.media.action.IMAGE_CAPTURE"/>\n        </intent>\n'
                                          "    </queries>\n</manifest>", 1)
+    # url_launcher (origin-lookup sources, browser search): Android 11+ only
+    # lets the app see a browser if it declares that it opens https links.
+    if 'android:scheme="https"' not in s:
+        s = s.replace("<queries>", "<queries>\n        <intent>\n            <action android:name="
+                                   '"android.intent.action.VIEW"/>\n            <data android:scheme='
+                                   '"https"/>\n        </intent>', 1)
     need('android.permission.CAMERA' in s and 'android:label="DCOV"' in s, "manifest patch failed")
     return s
 

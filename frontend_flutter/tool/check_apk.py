@@ -37,7 +37,8 @@ PATTERNS = {
     "generic password assignment": re.compile(rb"(?i)\b(admin_password|db_password|api_secret)\s*[:=]\s*['\"][^'\"]{6,}"),
 }
 REQUIRED = ["assets/flutter_assets/assets/data/components_seed.json",
-            "assets/flutter_assets/assets/data/policy.json"]
+            "assets/flutter_assets/assets/data/policy.json",
+            "assets/flutter_assets/assets/data/maker_origin.json"]
 
 
 def redact(raw: bytes) -> str:

@@ -20,7 +20,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _url =
       TextEditingController(text: widget.app.store.baseUrl);
   final _pinController = TextEditingController();
-  final _onlineKey = TextEditingController();
   final _pinConfirmController = TextEditingController();
   bool _savingUrl = false;
   bool _savingPin = false;
@@ -30,7 +29,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _url.dispose();
-    _onlineKey.dispose();
     _pinController.dispose();
     _pinConfirmController.dispose();
     super.dispose();
@@ -201,56 +199,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(fontSize: 11.5, color: t.ink2)),
             ]),
 
-            _section(t, 'ONLINE LOOKUP', [
-              Text('When a marking or photo is not in the catalogue, DCOV can research it on '
-                  'the web (maker, country of origin, rebranded / resold parts) and flash '
-                  'CHINESE ORIGIN COMPONENT FOUND when China is involved. Needs internet. '
-                  'The marking or photo is sent to the online research service.',
+            _section(t, 'ORIGIN LOOKUP (FREE)', [
+              Text('For markings that are not in the catalogue. Free: no account, no API key, '
+                  'no fees.\n'
+                  '1. Offline maker table on this phone (${app.makerKb.makers.length} makers) - '
+                  'works with no network.\n'
+                  '2. Web search (needs internet): only the marking TEXT is sent, to DuckDuckGo '
+                  'and Wikidata. Photos never leave the phone.\n'
+                  'Any China link flashes CHINESE ORIGIN COMPONENT FOUND.',
                   style: TextStyle(fontSize: 12, color: t.ink2, height: 1.4)),
-              const SizedBox(height: 8),
-              _row('Route', app.onlineLookupRoute),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Search online automatically when not found',
+                title: const Text('Search the web automatically when a part is not found',
                     style: TextStyle(fontSize: 13)),
+                subtitle: const Text('Off: only the offline maker table is used, unless you '
+                    'tap SEARCH ONLINE.', style: TextStyle(fontSize: 11.5)),
                 value: app.onlineAutoSearch,
                 onChanged: app.setOnlineAutoSearch,
               ),
-              const SizedBox(height: 4),
-              Text('API key for lookups straight from this device (used when no signed-in '
-                  'server provides online lookup). Stored in the device\'s secure storage.',
-                  style: TextStyle(fontSize: 11.5, color: t.ink2)),
-              const SizedBox(height: 6),
-              if (!app.canConfigureOnlineKey)
-                Text('Only an administrator can change the API key.',
-                    style: TextStyle(fontSize: 12, color: t.ink2))
-              else if (app.hasDeviceOnlineKey)
-                Row(children: [
-                  const Expanded(child: Text('An API key is saved on this device.',
-                      style: TextStyle(fontSize: 13))),
-                  OutlinedButton(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(64, 40)),
-                      onPressed: () => app.setDeviceOnlineKey(null),
-                      child: const Text('REMOVE')),
-                ])
-              else
-                Row(children: [
-                  Expanded(child: TextField(controller: _onlineKey, obscureText: true,
-                      autocorrect: false, enableSuggestions: false,
-                      decoration: const InputDecoration(hintText: 'sk-ant-…', isDense: true,
-                          border: OutlineInputBorder()))),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-                      onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        await app.setDeviceOnlineKey(_onlineKey.text);
-                        _onlineKey.clear();
-                        messenger.showSnackBar(const SnackBar(
-                            content: Text('Online lookup key saved on this device.')));
-                      },
-                      child: const Text('SAVE')),
-                ]),
             ]),
 
             _section(t, 'SECURITY', [

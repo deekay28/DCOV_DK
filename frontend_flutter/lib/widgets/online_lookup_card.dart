@@ -1,22 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:url_launcher/url_launcher.dart';
+import '../services/matching.dart';
 import '../services/online_lookup.dart';
 import '../theme/dcov_theme.dart';
 import 'verdict_widgets.dart';
 
-/// Online lookup panel on the Verify screen: a SEARCH ONLINE action, progress,
-/// errors, and the result - a banner that flashes red when a Chinese-origin
-/// component is found, then every identified item with its sources.
+Future<void> _open(BuildContext context, Uri uri) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var ok = false;
+  try {
+    ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!ok) {
+    await Clipboard.setData(ClipboardData(text: uri.toString()));
+    messenger.showSnackBar(const SnackBar(content: Text('No browser found - link copied.')));
+  }
+}
+
+/// Free origin lookup panel on the Verify screen: the offline maker table and
+/// keyless web search result - a banner that flashes red when a Chinese link
+/// is found, then each finding with its sources.
 class OnlineLookupCard extends StatelessWidget {
   final OnlineLookupResult? result;
   final bool busy;
   final String? error;
-  /// Null hides the button (e.g. nothing configured - see [unavailableNote]).
+  final String marking;
   final VoidCallback? onSearch;
-  final String searchLabel;
-  final String? unavailableNote;
   const OnlineLookupCard({super.key, this.result, this.busy = false, this.error,
-      this.onSearch, this.searchLabel = 'SEARCH ONLINE', this.unavailableNote});
+      this.marking = '', this.onSearch});
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +41,9 @@ class OnlineLookupCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.travel_explore, size: 16, color: t.silk),
           const SizedBox(width: 6),
-          Expanded(child: Text('ONLINE LOOKUP', style: TextStyle(fontFamily: 'RobotoMono',
+          Expanded(child: Text('ORIGIN LOOKUP (FREE)', style: TextStyle(fontFamily: 'RobotoMono',
               fontSize: 10, letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600))),
-          if (r != null) Text(r.via == 'server' ? 'via server' : 'via device',
+          if (r != null) Text(r.via == 'web' ? 'maker table + web' : 'maker table (offline)',
               style: TextStyle(fontSize: 11, color: t.ink2)),
         ]),
         const SizedBox(height: 8),
@@ -39,12 +51,11 @@ class OnlineLookupCard extends StatelessWidget {
           const Row(children: [
             SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             SizedBox(width: 10),
-            Expanded(child: Text('Searching manufacturer, distributor and datasheet sources '
-                'online… this can take a minute.')),
+            Expanded(child: Text('Checking the maker table and searching the web…')),
           ]),
         ] else if (r == null) ...[
-          Text(unavailableNote ?? 'Not in the catalogue. Search the web for this item\'s maker '
-              'and country of origin, including rebranded and resold parts.',
+          Text('Not in the catalogue. Look up the maker and its country - offline maker table '
+              'plus a free web search of the marking text (no account, no fees).',
               style: TextStyle(fontSize: 12.5, color: t.ink2)),
         ],
         if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
@@ -52,11 +63,18 @@ class OnlineLookupCard extends StatelessWidget {
                 color: DcovColors.forBanner('YELLOW', b)))),
         if (!busy && onSearch != null) ...[
           const SizedBox(height: 10),
-          OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: onSearch,
-              icon: const Icon(Icons.travel_explore, size: 18),
-              label: Text(r == null ? searchLabel : 'SEARCH AGAIN')),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: onSearch,
+                icon: const Icon(Icons.travel_explore, size: 18),
+                label: Text(r == null ? 'SEARCH ONLINE' : 'SEARCH AGAIN')),
+            if (marking.trim().isNotEmpty) OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => _open(context, FreeOriginLookup.browserSearchUri(marking)),
+                icon: const Icon(Icons.open_in_browser, size: 18),
+                label: const Text('SEARCH IN BROWSER')),
+          ]),
         ],
         if (r != null && !busy) ...[
           const SizedBox(height: 4),
@@ -65,6 +83,8 @@ class OnlineLookupCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(r.summary, style: const TextStyle(fontSize: 13.5, height: 1.4)),
           ],
+          for (final n in r.notes) Padding(padding: const EdgeInsets.only(top: 6),
+              child: Text('• $n', style: TextStyle(fontSize: 12, color: t.ink2))),
           for (final c in r.components) _ComponentFinding(c),
           if (r.components.every((c) => c.sources.isEmpty) && r.consultedSources.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -73,9 +93,8 @@ class OnlineLookupCard extends StatelessWidget {
             for (final s in r.consultedSources.take(8)) _SourceLine(s),
           ],
           const SizedBox(height: 10),
-          Text('Online research - screening evidence only, not a catalogue record. A Chinese-'
-              'origin finding must be acted on; a non-Chinese finding is not a clearance. '
-              '${r.model.isNotEmpty ? 'Model ${r.model}. ' : ''}',
+          Text('Screening evidence only, not a catalogue record. A Chinese-origin finding must '
+              'be acted on; a non-Chinese finding is not a clearance.',
               style: TextStyle(fontSize: 11, color: t.ink2, fontStyle: FontStyle.italic)),
         ],
       ]),
@@ -191,8 +210,7 @@ class _ComponentFinding extends StatelessWidget {
           MapEntry('Manufacturer', c.manufacturer),
           MapEntry('Maker country', c.manufacturerCountry),
           MapEntry('Made in', c.countryOfOrigin),
-          MapEntry('Brand / seller', c.brandOrSeller.isEmpty ? '' :
-              '${c.brandOrSeller}${c.rebrandedOrResold ? ' (rebranded / resold)' : ''}'),
+          MapEntry('Brand / seller', c.brandOrSeller),
           MapEntry('China link', c.chineseLink),
           MapEntry('Evidence', c.evidence),
           MapEntry('Confidence', '${c.confidence}%'),
@@ -214,7 +232,9 @@ class _SourceLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final uri = Uri.tryParse(s.url);
     return InkWell(
+      onTap: uri == null || !uri.hasScheme ? null : () => _open(context, uri),
       onLongPress: () {
         Clipboard.setData(ClipboardData(text: s.url));
         ScaffoldMessenger.of(context).showSnackBar(
@@ -230,5 +250,87 @@ class _SourceLine extends StatelessWidget {
         ])),
       ),
     );
+  }
+}
+
+/// One marking read from a photo of a board, with its catalogue verdict and,
+/// if it is not in the catalogue, the free origin lookup result.
+class PhotoLine {
+  final String marking;
+  final Verdict catalogue;
+  OnlineLookupResult? online;
+  PhotoLine(this.marking, this.catalogue);
+
+  bool get isRed => catalogue.banner == 'RED' || (online?.chineseFound ?? false);
+  String get banner => catalogue.result != 'not_found' ? catalogue.banner
+      : online?.verdict.banner ?? 'GREY';
+  String get headline => catalogue.result != 'not_found' ? catalogue.headline
+      : online?.verdict.headline ?? 'NOT IN CATALOGUE';
+}
+
+/// Result of "CHECK ALL MARKINGS IN PHOTO": an overall banner (flashing red
+/// if any marking is Chinese) and one row per marking.
+class PhotoCheckCard extends StatelessWidget {
+  final List<PhotoLine> lines;
+  final bool busy;
+  const PhotoCheckCard({super.key, required this.lines, this.busy = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final b = Theme.of(context).brightness;
+    final red = lines.where((l) => l.isRed).toList();
+    final overall = red.isNotEmpty
+        ? OnlineVerdict('chinese', 'RED', 'CHINESE ORIGIN COMPONENT FOUND',
+            '${red.length} of ${lines.length} markings in this photo are Chinese or linked to '
+            'China: ${red.map((l) => l.marking).join(', ')}. Do not fit.', true)
+        : lines.any((l) => l.banner == 'GREY' || l.banner == 'YELLOW')
+            ? OnlineVerdict('unknown_origin', 'YELLOW', 'NO CHINESE PART FOUND - REVIEW REQUIRED',
+                'Some markings could not be confirmed. This is not a clearance.', false)
+            : OnlineVerdict('non_chinese_online', 'YELLOW', 'NO CHINESE PART FOUND',
+                'Every marking read matched a non-Chinese catalogue record. Markings OCR could '
+                'not read are not covered.', false);
+    return Card(child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('PHOTO CHECK - ${lines.length} MARKING${lines.length == 1 ? '' : 'S'}',
+            style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10, letterSpacing: 2,
+                color: t.silk, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        if (busy) const Padding(padding: EdgeInsets.only(bottom: 8), child: Row(children: [
+          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(width: 10),
+          Expanded(child: Text('Checking each marking…')),
+        ])),
+        if (!busy || red.isNotEmpty) OnlineVerdictBanner(verdict: overall),
+        for (final l in lines) Container(
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: DcovColors.forBanner(l.banner, b), width: 4)),
+              color: DcovColors.bgForBanner(l.banner, b)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.marking, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 14,
+                fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(l.headline, style: TextStyle(fontSize: 12.5,
+                color: DcovColors.forBanner(l.banner, b), fontWeight: FontWeight.w700)),
+            if (l.catalogue.result == 'not_found' && l.online != null)
+              for (final c in l.online!.components) Text(
+                  '${c.manufacturer.isNotEmpty ? c.manufacturer : 'Listing'}'
+                  '${c.manufacturerCountry.isNotEmpty ? ' (${c.manufacturerCountry})' : ''}'
+                  '${c.countryOfOrigin.isNotEmpty ? ' · made in ${c.countryOfOrigin}' : ''}'
+                  ' · ${c.confidence}%',
+                  style: TextStyle(fontSize: 12, color: t.ink2)),
+            if (l.catalogue.result != 'not_found')
+              Text('Catalogue record', style: TextStyle(fontSize: 12, color: t.ink2)),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Text('Verify a single marking (type it above) to see full evidence. OCR can misread '
+            'markings - confirm red findings by eye.',
+            style: TextStyle(fontSize: 11, color: t.ink2, fontStyle: FontStyle.italic)),
+      ]),
+    ));
   }
 }

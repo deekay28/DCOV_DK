@@ -1,16 +1,18 @@
 # Changelog
 
-## 1.3.0 (unreleased) — online lookup of parts not in the catalogue
+## 1.3.0 (build 5) — free origin lookup for parts not in the catalogue
 
-- **Added: online lookup.** A marking or photo that is not in the catalogue is
-  researched on the web (Claude with server-side web search / fetch): maker,
-  country of origin, rebranded / OEM / resold products traced to the real
-  manufacturer. Any China link → flashing red **CHINESE ORIGIN COMPONENT
-  FOUND**, vibration and a notification. Never GREEN; never edits the
-  catalogue. Photos of modules / PCBs can be identified online directly
-  (**IDENTIFY ONLINE FROM PHOTO**). Runs through the server
-  (`DCOV_ANTHROPIC_API_KEY`, audited, `/api/v1/online/*`) or straight from the
-  phone with a key saved in Settings. See `docs/ONLINE_LOOKUP.md`.
+- **Added: free origin lookup** (no account, no API key, no fees). Markings not
+  in the catalogue are checked against an offline maker table (167 makers,
+  264 part-number prefixes, `assets/data/maker_origin.json`) and - with
+  internet - a keyless DuckDuckGo search plus Wikidata for unknown makers. Any
+  China link, including parts listed by non-Chinese sellers, flashes red
+  **CHINESE ORIGIN COMPONENT FOUND** and vibrates. Never GREEN; never edits the
+  catalogue. Only marking text goes online; photos stay on the phone.
+- **Added: CHECK ALL MARKINGS IN PHOTO** for boards/modules: every OCR-read
+  marking is checked; one Chinese part turns the photo red.
+- Removed the earlier paid AI (Claude API) lookup design and its server
+  endpoints before release. See `docs/ONLINE_LOOKUP.md`.
 
 ## 1.2.0 (build 4) — 2026-10-04 — offline mode, part 1
 

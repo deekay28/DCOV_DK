@@ -1,0 +1,1900 @@
+{
+ "version": 1,
+ "makers": [
+  {
+   "maker": "GigaDevice",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "GD25",
+    "GD32",
+    "GD55",
+    "GD5F"
+   ],
+   "aliases": [
+    "GigaDevice Semiconductor"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "WCH (Nanjing Qinheng Microelectronics)",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "CH32F",
+    "CH32V",
+    "CH32X",
+    "CH340",
+    "CH341",
+    "CH343",
+    "CH344",
+    "CH347",
+    "CH552",
+    "CH554",
+    "CH559",
+    "CH582",
+    "CH592",
+    "CH9102",
+    "CH9329"
+   ],
+   "aliases": [
+    "Qinheng",
+    "WCH",
+    "WinChipHead"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Espressif Systems",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "ESP32",
+    "ESP8266",
+    "ESP8285",
+    "ESP8684"
+   ],
+   "aliases": [
+    "Espressif"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Artery Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "AT32A",
+    "AT32F",
+    "AT32L",
+    "AT32WB"
+   ],
+   "aliases": [
+    "Artery"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "MindMotion Microelectronics",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "MM32"
+   ],
+   "aliases": [
+    "MindMotion"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Geehy Semiconductor",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "APM32"
+   ],
+   "aliases": [
+    "Geehy"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Puya Semiconductor",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "P25D",
+    "P25Q",
+    "PY32"
+   ],
+   "aliases": [
+    "Puya"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Nations Technologies",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "N32G",
+    "N32L",
+    "N32WB"
+   ],
+   "aliases": [
+    "Nationz"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "HDSC (Huada Semiconductor)",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "HC32"
+   ],
+   "aliases": [
+    "HDSC",
+    "Huada Semiconductor"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "XTX Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "XT25F",
+    "XT25Q",
+    "XT25W"
+   ],
+   "aliases": [
+    "XTX"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Zbit Semiconductor",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "ZB25D",
+    "ZB25LQ",
+    "ZB25VQ"
+   ],
+   "aliases": [
+    "Zbit"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Boya Microelectronics",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "BY25D",
+    "BY25Q"
+   ],
+   "aliases": [
+    "Boya"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "SG Micro",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "SGM"
+   ],
+   "aliases": [
+    "SG Micro Corp",
+    "SGMICRO"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "3PEAK",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "3PEAK",
+    "3Peak Incorporated"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Awinic",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "AW8",
+    "AW9",
+    "AW9523"
+   ],
+   "aliases": [
+    "Awinic Technology"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Bestechnic",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "BES2"
+   ],
+   "aliases": [
+    "Bestechnic"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Actions Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "ATS28",
+    "ATS30"
+   ],
+   "aliases": [
+    "Actions Semi",
+    "Actions Technology"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Beken",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "BK3431",
+    "BK3432",
+    "BK7231",
+    "BK7238",
+    "BK7252"
+   ],
+   "aliases": [
+    "Beken"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Bouffalo Lab",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "BL602",
+    "BL604",
+    "BL616",
+    "BL618",
+    "BL702",
+    "BL704",
+    "BL706",
+    "BL808"
+   ],
+   "aliases": [
+    "Bouffalo"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Telink Semiconductor",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "TLSR"
+   ],
+   "aliases": [
+    "Telink"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Rockchip",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "RK3",
+    "RK808",
+    "RK809",
+    "RK817",
+    "RV1106",
+    "RV1126"
+   ],
+   "aliases": [
+    "Rockchip"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Allwinner Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Allwinner"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "HiSilicon",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "HI3516",
+    "HI3518",
+    "HI3519",
+    "HI3520",
+    "HI3559"
+   ],
+   "aliases": [
+    "HiSilicon",
+    "Huawei HiSilicon"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Ingenic Semiconductor",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Ingenic"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Fullhan Microelectronics",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "FH8"
+   ],
+   "aliases": [
+    "Fullhan"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "SigmaStar",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "SSC33",
+    "SSC335",
+    "SSC337",
+    "SSD20"
+   ],
+   "aliases": [
+    "SigmaStar"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Goke Microelectronics",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "GK72"
+   ],
+   "aliases": [
+    "Goke"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Quectel Wireless",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "BG77",
+    "BG95",
+    "BG96",
+    "EC20",
+    "EC25",
+    "EG25",
+    "EG91",
+    "L76K",
+    "L80R",
+    "LC29H",
+    "LC76",
+    "RM500",
+    "RM520"
+   ],
+   "aliases": [
+    "Quectel"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Fibocom",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Fibocom"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Unicore Communications",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "UB4B0",
+    "UM220",
+    "UM960",
+    "UM980",
+    "UM982"
+   ],
+   "aliases": [
+    "Unicore"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Allystar Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "HD8040",
+    "TAU1"
+   ],
+   "aliases": [
+    "Allystar"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Ai-Thinker",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Ai-Thinker",
+    "AiThinker"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Hangzhou Silan",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "SC8"
+   ],
+   "aliases": [
+    "Silan Microelectronics"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Chipsea Technologies",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "CS32F",
+    "CS32L"
+   ],
+   "aliases": [
+    "Chipsea"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Sino Wealth",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Sino Wealth",
+    "SinoWealth"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Novosense",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "NSI8"
+   ],
+   "aliases": [
+    "Novosense"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Chipown",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Chipown"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Injoinic",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [
+    "IP23",
+    "IP53"
+   ],
+   "aliases": [
+    "Injoinic"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "JieJie Microelectronics",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "JJW",
+    "JieJie"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Yangjie Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "YJ Semiconductor",
+    "Yangjie"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "CR Micro (China Resources Microelectronics)",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "CR Micro",
+    "CRMICRO"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Longsys",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "FORESEE",
+    "Longsys"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "YMTC (Yangtze Memory)",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "YMTC",
+    "Yangtze Memory"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "CXMT (ChangXin Memory)",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "CXMT",
+    "ChangXin"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "DJI",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "DJI",
+    "Da-Jiang Innovations",
+    "SZ DJI"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Autel Robotics",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Autel"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Hobbywing",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Hobby Wing",
+    "Hobbywing"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "T-Motor",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "T-Motor",
+    "TMotor",
+    "Tiger Motor"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "iFlight",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "iFlight"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "SpeedyBee",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "SpeedyBee"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Foxeer",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Foxeer"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "RunCam",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "RunCam"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Caddx",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Caddx",
+    "Walksnail"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "BetaFPV",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "BetaFPV"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Happymodel",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Happymodel"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Radiomaster",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Radiomaster"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Flywoo",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Flywoo"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "GEPRC",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "GEPRC"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Diatone",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Diatone"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "EMAX",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "EMAX Model"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "SunnySky",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "SunnySky"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Holybro",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Holybro"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Matek Systems",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "MATEKSYS",
+    "Matek"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "CUAV",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "CUAV"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Skydroid",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Skydroid"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Siyi Technology",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "SIYI"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Tattu (Grepow)",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Grepow",
+    "Tattu"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "HAKRC",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "HAKRC"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Foxtech",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Foxtech"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Ascent Power",
+   "country": "China",
+   "chinese": true,
+   "prefixes": [],
+   "aliases": [
+    "Ascent Power"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Winbond Electronics",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "W25N",
+    "W25Q",
+    "W25X",
+    "W9825",
+    "W9864"
+   ],
+   "aliases": [
+    "Winbond"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Macronix",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "MX25",
+    "MX30",
+    "MX66"
+   ],
+   "aliases": [
+    "Macronix"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Realtek",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "RTL8",
+    "RTL9"
+   ],
+   "aliases": [
+    "Realtek"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "MediaTek",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "MT26",
+    "MT33",
+    "MT62",
+    "MT66",
+    "MT76",
+    "MT79"
+   ],
+   "aliases": [
+    "MediaTek"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Nuvoton",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "M031",
+    "M480",
+    "MS51",
+    "NUC1",
+    "NUC9"
+   ],
+   "aliases": [
+    "Nuvoton"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Richtek",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [
+    "Richtek"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Airoha",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "AB15",
+    "AG33"
+   ],
+   "aliases": [
+    "Airoha"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "STMicroelectronics",
+   "country": "Switzerland (Franco-Italian)",
+   "chinese": false,
+   "prefixes": [
+    "L6470",
+    "LIS3",
+    "LPS2",
+    "LSM6",
+    "LSM9",
+    "STM32",
+    "STM8",
+    "VL53"
+   ],
+   "aliases": [
+    "ST Micro",
+    "STMicro"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Microchip Technology",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "ATMEGA",
+    "ATSAM",
+    "ATTINY",
+    "ATXMEGA",
+    "DSPIC",
+    "KSZ8",
+    "KSZ9",
+    "LAN87",
+    "LAN95",
+    "MCP2",
+    "PIC16",
+    "PIC18",
+    "PIC24",
+    "PIC32"
+   ],
+   "aliases": [
+    "Atmel",
+    "Microchip"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Texas Instruments",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "BQ2",
+    "CC1310",
+    "CC1352",
+    "CC2640",
+    "CC2652",
+    "DRV8",
+    "INA2",
+    "MSP430",
+    "SN65",
+    "SN74",
+    "TLV",
+    "TMS320",
+    "TPS"
+   ],
+   "aliases": [
+    "Texas Instruments"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Analog Devices",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "AD7",
+    "AD8",
+    "ADIN",
+    "ADIS",
+    "ADM3",
+    "ADP",
+    "ADUM",
+    "ADXL",
+    "LTC",
+    "LTM"
+   ],
+   "aliases": [
+    "Analog Devices",
+    "Linear Technology",
+    "Maxim Integrated"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "NXP Semiconductors",
+   "country": "Netherlands",
+   "chinese": false,
+   "prefixes": [
+    "LPC1",
+    "LPC5",
+    "MIMXRT",
+    "PCA9",
+    "S32K",
+    "TJA1"
+   ],
+   "aliases": [
+    "Freescale",
+    "NXP"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Infineon Technologies",
+   "country": "Germany",
+   "chinese": false,
+   "prefixes": [
+    "BTS",
+    "CY8C",
+    "CYW",
+    "IRF",
+    "TLE",
+    "XMC1",
+    "XMC4"
+   ],
+   "aliases": [
+    "Cypress Semiconductor",
+    "Infineon",
+    "International Rectifier"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Bosch Sensortec",
+   "country": "Germany",
+   "chinese": false,
+   "prefixes": [
+    "BME2",
+    "BME6",
+    "BMI0",
+    "BMI1",
+    "BMI2",
+    "BMI3",
+    "BMM1",
+    "BMP2",
+    "BMP3",
+    "BMP5",
+    "BMX0",
+    "BNO0"
+   ],
+   "aliases": [
+    "Bosch Sensortec"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "TDK InvenSense",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [
+    "IAM2",
+    "ICM20",
+    "ICM42",
+    "ICM45",
+    "IIM4",
+    "MPU6",
+    "MPU9"
+   ],
+   "aliases": [
+    "InvenSense",
+    "TDK"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Nordic Semiconductor",
+   "country": "Norway",
+   "chinese": false,
+   "prefixes": [
+    "NRF24",
+    "NRF51",
+    "NRF52",
+    "NRF53",
+    "NRF54",
+    "NRF91"
+   ],
+   "aliases": [
+    "Nordic Semiconductor"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Silicon Labs",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "CP210",
+    "EFM32",
+    "EFM8",
+    "EFR32",
+    "SI446"
+   ],
+   "aliases": [
+    "Silicon Laboratories",
+    "Silicon Labs"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Semtech",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "LR11",
+    "SX126",
+    "SX127",
+    "SX128"
+   ],
+   "aliases": [
+    "Semtech"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "u-blox",
+   "country": "Switzerland",
+   "chinese": false,
+   "prefixes": [
+    "ANNAB",
+    "MAXM10",
+    "MAXM8",
+    "NEOF9",
+    "NEOM8",
+    "NEOM9",
+    "NINAB",
+    "NINAW",
+    "SAMM10",
+    "SAMM8",
+    "ZEDF9"
+   ],
+   "aliases": [
+    "u-blox",
+    "ublox"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Sony Semiconductor",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [
+    "IMX"
+   ],
+   "aliases": [
+    "Sony Semiconductor"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Renesas Electronics",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [
+    "ISL",
+    "R5F",
+    "R7FA",
+    "RA4M",
+    "RA6M"
+   ],
+   "aliases": [
+    "Renesas"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "onsemi",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "FAN",
+    "NCP",
+    "NCV"
+   ],
+   "aliases": [
+    "Fairchild",
+    "ON Semiconductor",
+    "onsemi"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Allegro MicroSystems",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "A3967",
+    "A4988",
+    "ACS7"
+   ],
+   "aliases": [
+    "Allegro MicroSystems"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Murata",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [
+    "LBAD",
+    "LBEE"
+   ],
+   "aliases": [
+    "Murata"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Micron Technology",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "MT25Q",
+    "MT29F",
+    "MT40A",
+    "MT41K",
+    "MT53"
+   ],
+   "aliases": [
+    "Micron"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Kioxia",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [
+    "TC58",
+    "THGB"
+   ],
+   "aliases": [
+    "Kioxia",
+    "Toshiba Memory"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Vishay",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "SI2",
+    "SI4",
+    "SI7"
+   ],
+   "aliases": [
+    "Vishay"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "NVIDIA",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [
+    "NVIDIA"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Lattice Semiconductor",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "ICE40",
+    "LCMXO",
+    "LFE5"
+   ],
+   "aliases": [
+    "Lattice Semiconductor"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "AMD Xilinx",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [
+    "XC6S",
+    "XC7",
+    "XCZU"
+   ],
+   "aliases": [
+    "Xilinx"
+   ],
+   "source": "curated"
+  },
+  {
+   "maker": "Agam Robotics",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "IO Tech",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Zero Drag",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Kalpintech",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Doodle Labs",
+   "country": "Singapore",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Exicom Technologies",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "RF Design",
+   "country": "Australia",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Taysink Tech Inc",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Idea Forge",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Aquatronics",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Optiemus Unmanned Sys",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Mtratech",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Zoid Tech",
+   "country": "Belarus",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Fisheyes",
+   "country": "Belgium",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Getac",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Vertiq",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Welkinrim Tech",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Botlab Dynamics",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Hargraves Tech",
+   "country": "Australia",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Ipremium",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Ingrid Tech",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Scorpian Sys",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Iqnetics",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Sun Mint Elect LLP",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "E Propelled",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Motion Drive",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Signfic Sys",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "U Blox",
+   "country": "Switzerland/Australia",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Inertial Labs Inc",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Infidome / GPSDome",
+   "country": "Israel",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Sierra Aerospace",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Reliant Electronic Design",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Nextvision",
+   "country": "Israel",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Nurlmch Inc",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Defendrone",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Baumer",
+   "country": "Germany",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Tamron",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Skoopia",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "E Vision",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Teledyne FLIR",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "RP Tech",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "NVIDIA Jetson (Orin, Nano)",
+   "country": "USA/Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Hargraves",
+   "country": "Australia",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Reflex Drive",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Oppila Microsys",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Vyom",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "TDK Lambda",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Zreyah",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Kapek",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Botblox",
+   "country": "UK",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "D Link",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Vyom Drones",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Castle Creation",
+   "country": "USA",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Vijay Fastners",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Logitech",
+   "country": "Switzerland",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Ant Plus",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "New Global Comn",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "SR Aero Space",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Nautical Wg",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Venus Injectoplast",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Zenmtech",
+   "country": "Singapore",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Dazzle Robotics",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Panasonic",
+   "country": "Japan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "X Power Plus",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Moticel",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Algofet",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  },
+  {
+   "maker": "Electrica Energy",
+   "country": "India",
+   "chinese": false,
+   "prefixes": [],
+   "aliases": [],
+   "source": "oem_landscape.tsv"
+  }
+ ]
+}

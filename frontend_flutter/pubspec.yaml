@@ -1,7 +1,7 @@
 name: dcov_field
 description: DCOV - Drone Component Origin Verification, field client.
 publish_to: "none"
-version: 1.2.0+4
+version: 1.3.0+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -71,6 +71,9 @@ dependencies:
   # at the call site for exactly what to change if `flutter pub get`
   # resolves something newer than this and `flutter analyze` complains.
   file_picker: ^10.3.9
+  # Opens origin-lookup sources and a browser search for a marking. Android 11+
+  # also needs the <queries> https entry added by tool/configure_platforms.py.
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -82,3 +85,4 @@ flutter:
   assets:
     - assets/data/components_seed.json
     - assets/data/policy.json
+    - assets/data/maker_origin.json

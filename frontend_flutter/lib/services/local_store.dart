@@ -31,9 +31,6 @@ class LocalStore {
   static const _kAppLockPin = 'dcov.app_lock_pin';   // local screen-lock PIN, secure storage
   static const _kAutoLockMinutes = 'dcov.auto_lock_minutes'; // 0 = disabled
   static const _kOnlineAutoSearch = 'dcov.online_auto_search';
-  /// Claude API key for online lookup straight from this device (no server).
-  /// A billing credential - secure storage, never shared_preferences.
-  static const kOnlineApiKey = 'dcov.online_api_key';
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
