@@ -57,6 +57,11 @@ jobs:
         working-directory: .
         run: diff -q data/components_seed.json frontend_flutter/assets/data/components_seed.json
 
+      - name: Make app icons from tool/branding/app_icon_source.png
+        run: |
+          python3 -m pip install --quiet --user --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+          python3 tool/make_icons.py
+
       - name: Generate platform folders and apply DCOV configuration
         run: |
           flutter create --org com.dcov --project-name dcov_field --platforms=android .

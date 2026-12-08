@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/app_logo.dart';
 
 class AboutScreen extends StatelessWidget {
   final AppState app;
@@ -11,6 +12,15 @@ class AboutScreen extends StatelessWidget {
     final t = context.tokens;
     final counts = app.catalog.counts;
     return ListView(padding: const EdgeInsets.all(16), children: [
+      Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(children: [
+          const AppLogo(size: 104),
+          const SizedBox(height: 10),
+          Text('DCOV  \u00b7  DRONE COMPONENT ORIGIN VERIFICATION', textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: 'RobotoMono', fontSize: 11, letterSpacing: 1.5,
+                  color: t.ink2, fontWeight: FontWeight.w600)),
+        ])),
+      const SizedBox(height: 8),
       Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('WHAT A RESULT MEANS', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,

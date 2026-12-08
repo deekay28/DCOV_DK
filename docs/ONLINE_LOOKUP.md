@@ -57,6 +57,8 @@ change the catalogue. Taiwan is not treated as China.
   say. A rebrand whose listings never name the real maker will not be caught.
   Check every GREY/YELLOW result.
 - DuckDuckGo can occasionally refuse automated requests; the app then shows
-  the offline result and a note. **SEARCH IN BROWSER** opens the same search.
+  the offline result and a note. **SEARCH IN BROWSER** opens the same search
+  (DuckDuckGo) in the phone's browser; **SEARCH ON GOOGLE** opens it on Google.
+  Both only open a browser page: the app never calls Google, so no key and no cost.
 - Settings → Origin lookup → turn off automatic web search to keep every
   lookup fully offline.

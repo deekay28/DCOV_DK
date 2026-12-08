@@ -74,6 +74,11 @@ class OnlineLookupCard extends StatelessWidget {
                 onPressed: () => _open(context, FreeOriginLookup.browserSearchUri(marking)),
                 icon: const Icon(Icons.open_in_browser, size: 18),
                 label: const Text('SEARCH IN BROWSER')),
+            if (marking.trim().isNotEmpty) OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => _open(context, FreeOriginLookup.googleSearchUri(marking)),
+                icon: const Icon(Icons.search, size: 18),
+                label: const Text('SEARCH ON GOOGLE')),
           ]),
         ],
         if (r != null && !busy) ...[

@@ -230,12 +230,18 @@ def android() -> None:
     xml.mkdir(parents=True, exist_ok=True)
     (xml / "network_security_config.xml").write_text(NETSEC)
     (app / "proguard-rules.pro").write_text(PROGUARD)
+    # Launcher icons made by tool/make_icons.py: PNGs for every density plus
+    # the Android 8+ adaptive-icon XML (background, foreground, themed icon).
+    res = app / "src" / "main" / "res"
+    shutil.rmtree(res / "mipmap-anydpi-v26", ignore_errors=True)
     for d in (BRAND / "android").glob("mipmap-*"):
-        dst = app / "src" / "main" / "res" / d.name
+        dst = res / d.name
         dst.mkdir(parents=True, exist_ok=True)
-        shutil.copy(d / "ic_launcher.png", dst / "ic_launcher.png")
-    # remove adaptive-icon XML that would override the PNGs on API 26+
-    shutil.rmtree(app / "src" / "main" / "res" / "mipmap-anydpi-v26", ignore_errors=True)
+        for f in d.iterdir():
+            if f.suffix in (".png", ".xml"):
+                shutil.copy(f, dst / f.name)
+    if not (res / "mipmap-anydpi-v26" / "ic_launcher.xml").exists():
+        errors.append("adaptive icon missing: run tool/make_icons.py")
     print("  android configured")
 
 

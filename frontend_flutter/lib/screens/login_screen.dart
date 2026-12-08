@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_logo.dart';
 import '../services/api_client.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
@@ -96,6 +97,8 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Center(child: AppLogo(size: 96)),
+            const SizedBox(height: 14),
             Text.rich(TextSpan(children: [
               const TextSpan(text: 'DCOV', style: TextStyle(fontWeight: FontWeight.w800)),
               TextSpan(text: '/verify', style: TextStyle(color: t.silk, fontWeight: FontWeight.w400)),

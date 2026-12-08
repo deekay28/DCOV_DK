@@ -94,6 +94,14 @@ void main() {
     });
   });
 
+  test('browser search links: DuckDuckGo and Google, marking quoted', () {
+    final d = FreeOriginLookup.browserSearchUri(' GD32F103 ');
+    final g = FreeOriginLookup.googleSearchUri(' GD32F103 ');
+    expect(d.host, 'duckduckgo.com');
+    expect(g.toString(), startsWith('https://www.google.com/search?q='));
+    expect(g.queryParameters['q'], '"GD32F103" manufacturer country of origin');
+  });
+
   test('DuckDuckGo HTML parser decodes real URLs and snippets', () {
     final hits = parseDuckDuckGoHtml(ddgPage([
       ddgResult('https://www.lcsc.com/product/C1', 'GD32F103C8T6 &amp; more',
@@ -183,6 +191,7 @@ void main() {
     expect(find.text('CHINESE ORIGIN COMPONENT FOUND'), findsOneWidget);
     expect(find.text('CHINESE ORIGIN'), findsOneWidget);
     expect(find.text('SEARCH IN BROWSER'), findsOneWidget);
+    expect(find.text('SEARCH ON GOOGLE'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

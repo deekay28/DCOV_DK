@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.1 (build 6) - app icon and Google search button
+
+- **New app icon** made from `frontend_flutter/tool/branding/app_icon_source.png`
+  by `tool/make_icons.py`: the launcher icon on Android 8+, round and legacy icons,
+  an Android 13 themed (one-colour) icon, a Windows icon, and the logo on the
+  sign-in and About screens. CI regenerates the icons on every build, so changing
+  the logo only means replacing that one picture. See `docs/CHANGE_APP_ICON.md`.
+- **Added: SEARCH ON GOOGLE** next to SEARCH IN BROWSER. It opens Google's results
+  page in the phone's browser. The app itself never contacts Google, so there is
+  no API key, no cost, and no scraping.
+
 ## 1.3.0 (build 5) — free origin lookup for parts not in the catalogue
 
 - **Added: free origin lookup** (no account, no API key, no fees). Markings not

@@ -284,8 +284,16 @@ class FreeOriginLookup {
       '(KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 
   /// Browser link for the same search (shown so the inspector can look further).
-  static Uri browserSearchUri(String marking) => Uri.parse('https://duckduckgo.com/')
-      .replace(queryParameters: {'q': '"${marking.trim()}" manufacturer country of origin'});
+  static String browserQuery(String marking) => '"${marking.trim()}" manufacturer country of origin';
+
+  /// DuckDuckGo results page in the phone's browser (private, no tracking).
+  static Uri browserSearchUri(String marking) =>
+      Uri.parse('https://duckduckgo.com/').replace(queryParameters: {'q': browserQuery(marking)});
+
+  /// Google results page in the phone's browser. The app itself never talks to
+  /// Google: it only hands the browser this link, the same as typing it yourself.
+  static Uri googleSearchUri(String marking) =>
+      Uri.parse('https://www.google.com/search').replace(queryParameters: {'q': browserQuery(marking)});
 
   Future<OnlineLookupResult> lookupMarking(String marking, {bool online = true}) async {
     final m = marking.trim();

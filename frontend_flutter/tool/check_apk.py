@@ -38,7 +38,9 @@ PATTERNS = {
 }
 REQUIRED = ["assets/flutter_assets/assets/data/components_seed.json",
             "assets/flutter_assets/assets/data/policy.json",
-            "assets/flutter_assets/assets/data/maker_origin.json"]
+            "assets/flutter_assets/assets/data/maker_origin.json",
+            "assets/flutter_assets/assets/branding/app_logo.png",
+            "res/mipmap-anydpi-v26/ic_launcher.xml"]
 
 
 def redact(raw: bytes) -> str:
