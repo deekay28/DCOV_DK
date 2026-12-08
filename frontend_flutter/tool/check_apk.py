@@ -39,8 +39,10 @@ PATTERNS = {
 REQUIRED = ["assets/flutter_assets/assets/data/components_seed.json",
             "assets/flutter_assets/assets/data/policy.json",
             "assets/flutter_assets/assets/data/maker_origin.json",
-            "assets/flutter_assets/assets/branding/app_logo.png",
-            "res/mipmap-anydpi-v26/ic_launcher.xml"]
+            "assets/flutter_assets/assets/branding/app_logo.png"]
+# Release builds shorten res/ file paths, so the adaptive icon (tool/make_icons.py)
+# is checked by its resource names in resources.arsc instead.
+ICON_RESOURCES = ["ic_launcher_foreground", "ic_launcher_background", "ic_launcher_monochrome"]
 
 
 def redact(raw: bytes) -> str:
@@ -62,6 +64,10 @@ def main(path: str) -> int:
         for req in REQUIRED:
             if req not in names:
                 bad.append(f"missing bundled file {req}")
+        arsc = z.read("resources.arsc") if "resources.arsc" in names else b""
+        for res in ICON_RESOURCES:
+            if res.encode() not in arsc and res.encode("utf-16-le") not in arsc:
+                bad.append(f"missing app icon resource {res} (run tool/make_icons.py)")
         for n in z.namelist():
             blob = z.read(n)
             for label, rx in PATTERNS.items():
