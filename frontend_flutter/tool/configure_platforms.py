@@ -412,6 +412,17 @@ def windows() -> None:
         return
     patch(w / "runner" / "main.cpp", lambda s: re.sub(r'window\.Create\(L"[^"]*"',
                                                        'window.Create(L"Trishakti Kavach"', s))
+    # local_auth_windows uses <experimental/coroutine>, which current MSVC
+    # rejects unless this is defined (applies to every plugin target).
+    def silence(x: str) -> str:
+        flag = "_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
+        if flag in x:
+            return x
+        x = x.replace("add_definitions(-DUNICODE -D_UNICODE)",
+                      f"add_definitions(-DUNICODE -D_UNICODE)\nadd_definitions(-D{flag})", 1)
+        need(flag in x, "windows/CMakeLists.txt: could not add coroutine flag (template changed?)")
+        return x
+    patch(w / "CMakeLists.txt", silence)
     ico = w / "runner" / "resources" / "app_icon.ico"
     if ico.parent.exists():
         shutil.copy(BRAND / "app_icon.ico", ico)
