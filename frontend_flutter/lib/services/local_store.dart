@@ -36,6 +36,7 @@ class LocalStore {
   static const _kLanguage = 'dcov.language';
   static const _kTourDone = 'dcov.tour_done';
   static const _kBiometric = 'dcov.biometric_unlock';
+  static const _kLocalInspections = 'dcov.local_inspections';
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
@@ -110,6 +111,10 @@ class LocalStore {
   /// First-launch tour shown already.
   bool get tourDone => _prefs.getBool(_kTourDone) ?? false;
   Future<void> setTourDone(bool v) => _prefs.setBool(_kTourDone, v);
+
+  /// Inspections created on this device without a server (JSON list).
+  String get localInspectionsJson => _prefs.getString(_kLocalInspections) ?? '[]';
+  Future<void> setLocalInspectionsJson(String v) => _prefs.setString(_kLocalInspections, v);
 
   /// Unlock the screen lock with fingerprint / face instead of the PIN.
   bool get biometricUnlock => _prefs.getBool(_kBiometric) ?? false;

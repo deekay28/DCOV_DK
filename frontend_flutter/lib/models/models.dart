@@ -111,6 +111,9 @@ class HistoryEntry {
   final String status;
   final String banner;
   final String operator;
+  /// Inspection this check was made under ('' = none). Local inspections
+  /// (no server) have ids starting with 'L-'.
+  final String inspectionId;
 
   HistoryEntry({
     required this.at, required this.raw, required this.normalized,
@@ -118,6 +121,7 @@ class HistoryEntry {
     this.componentId = '', this.componentName = '', this.mode = 'manual',
     this.synced = false, this.clientUuid = '', this.scanId = '',
     this.status = 'local_only', this.banner = '', this.operator = '',
+    this.inspectionId = '',
   });
 
   HistoryEntry copyWith({bool? synced, String? scanId, String? status, String? result,
@@ -127,6 +131,7 @@ class HistoryEntry {
         componentName: componentName, mode: mode, synced: synced ?? this.synced,
         clientUuid: clientUuid, scanId: scanId ?? this.scanId,
         status: status ?? this.status, banner: banner ?? this.banner, operator: operator,
+        inspectionId: inspectionId,
       );
 
   Map<String, dynamic> toJson() => {
@@ -135,6 +140,7 @@ class HistoryEntry {
         'component_id': componentId, 'component_name': componentName,
         'mode': mode, 'synced': synced, 'client_uuid': clientUuid,
         'scan_id': scanId, 'status': status, 'banner': banner, 'operator': operator,
+        if (inspectionId.isNotEmpty) 'inspection_id': inspectionId,
       };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> j) => HistoryEntry(
@@ -152,6 +158,7 @@ class HistoryEntry {
             ((j['synced'] as bool? ?? false) ? 'online_verified' : 'local_only'),
         banner: j['banner'] as String? ?? '',
         operator: j['operator'] as String? ?? '',
+        inspectionId: j['inspection_id'] as String? ?? '',
       );
 }
 

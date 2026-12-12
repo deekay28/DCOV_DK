@@ -6,7 +6,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/api_client.dart';
 import '../services/app_state.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
+import 'local_reports_view.dart';
 
 class _ReportDef {
   final String key;
@@ -47,16 +49,15 @@ class ReportsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     return AnimatedBuilder(
       animation: app,
       builder: (context, _) {
         final isAdmin = app.session?.role == 'administrator';
         final visible = _reportDefs.where((r) => !r.adminOnly || isAdmin).toList();
         return Scaffold(
-          appBar: AppBar(title: const Text('REPORTS')),
+          appBar: AppBar(title: Text(context.tr('REPORTS'))),
           body: !app.isLoggedIn
-              ? _signedOutNotice(t)
+              ? LocalReportsView(app: app)
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: visible.length,
@@ -66,27 +67,6 @@ class ReportsScreen extends StatelessWidget {
       },
     );
   }
-
-  Widget _signedOutNotice(DcovTokens t) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.lock_outline, size: 40, color: t.silk),
-            const SizedBox(height: 14),
-            Text('Sign in to generate reports',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text(
-              'Reports are generated from the live server catalogue and scan '
-              'history - they need an active session, even offline mode '
-              'catalogue browsing does not provide enough for a report to mean '
-              'anything.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: t.ink2, height: 1.5),
-            ),
-          ]),
-        ),
-      );
 }
 
 class _ReportCard extends StatefulWidget {

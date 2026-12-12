@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/app_state.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
+import 'local_inspections_view.dart';
 
 // inspection:create and inspection:sign are Administrator/Inspector only on
 // the backend (see backend/app/core/security.py's PERMISSIONS matrix) -
@@ -26,10 +28,11 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.app.isLoggedIn) _load();
   }
 
   Future<void> _load() async {
+    if (!widget.app.isLoggedIn) return;
     setState(() { _items = null; _error = null; });
     try {
       final items = await widget.app.api.listInspections(mine: _mineOnly);
@@ -57,10 +60,11 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
     return AnimatedBuilder(
       animation: app,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('INSPECTIONS'), actions: [
-          IconButton(icon: const Icon(Icons.refresh, size: 20), onPressed: _load),
+        appBar: AppBar(title: Text(context.tr('INSPECTIONS')), actions: [
+          if (app.isLoggedIn)
+            IconButton(icon: const Icon(Icons.refresh, size: 20), onPressed: _load),
         ]),
-        floatingActionButton: !app.isLoggedIn || !_canManage(app)
+        floatingActionButton: app.isLoggedIn && !_canManage(app)
             ? null
             : FloatingActionButton.extended(
                 onPressed: _createNew,
@@ -68,8 +72,10 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
                 label: const Text('NEW INSPECTION'),
               ),
         body: !app.isLoggedIn
-            ? _notice(t, 'Sign in to view inspections',
-                'Inspections and their scan history live on the server.')
+            ? Column(children: [
+                if (app.activeInspectionId != null) _activeBanner(context, app),
+                Expanded(child: LocalInspectionsList(app: app)),
+              ])
             : Column(children: [
                 if (app.activeInspectionId != null)
                   _activeBanner(context, app),
@@ -197,6 +203,19 @@ class _CreateInspectionSheetState extends State<_CreateInspectionSheet> {
 
   Future<void> _submit() async {
     setState(() { _busy = true; _error = null; });
+    if (!widget.app.isLoggedIn) {
+      final insp = await widget.app.startLocalInspection(
+        title: _title.text.trim(), platform: _platform.text.trim(),
+        serialNumber: _serial.text.trim(), location: _location.text.trim(),
+        remarks: _remarks.text.trim(),
+      );
+      if (mounted) {
+        Navigator.pop(context, true);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+            'Started ${insp.number} - checks you make now are added to it')));
+      }
+      return;
+    }
     try {
       final insp = await widget.app.startInspection(
         title: _title.text.trim(), platform: _platform.text.trim(),

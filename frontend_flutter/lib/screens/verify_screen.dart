@@ -861,7 +861,7 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
       final result = await widget.app.api.scanImage(
         clientUuid: 'img-${DateTime.now().microsecondsSinceEpoch}',
         imageBytes: widget.bytes, filename: 'chip.jpg', deviceId: widget.app.store.deviceId,
-        autoLookup: false, inspectionId: widget.app.activeInspectionId,
+        autoLookup: false, inspectionId: widget.app.serverInspectionId,
       );
       final ocr = (result['ocr'] as Map?)?.cast<String, dynamic>() ?? const {};
       final cands = ((ocr['candidates'] as List?) ?? const []).map((e) => e.toString()).toList();

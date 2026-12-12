@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.1 (build 9) - Analytics, Inspections and Reports without a server
+
+- **Analytics, Inspections and Reports now work with no sign-in and no
+  server**, from the phone's own checks and catalogue. Signed in to a server,
+  they show the unit-wide server versions as before.
+- **Inspections on the phone**: start one with the drone's details; every
+  check made while it is active is added to it. Sign off as Completed or
+  Escalated, and export it as a PDF.
+- **Analytics on the phone**: checks and Chinese findings over 7 / 30 / 90 /
+  365 days, activity chart, most-found Chinese parts, checks by subsystem and
+  by inspector, catalogue make-up.
+- **Reports on the phone**, as PDF or CSV (opens in Excel): Inspection report,
+  Chinese-origin components, unestablished-origin components, component
+  statistics, monthly summary.
+- Windows build fixed for the current Microsoft compiler.
+
 ## 1.5.0 (build 8) - Trishakti Kavach
 
 - **New name: Trishakti Kavach** (त्रिशक्ति कवच, "shield of three powers"):

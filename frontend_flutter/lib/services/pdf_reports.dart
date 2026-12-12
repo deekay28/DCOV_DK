@@ -357,19 +357,127 @@ Future<Uint8List> buildHistoryPdf(List<HistoryEntry> items, ReportMeta meta,
   return doc.save();
 }
 
+class ReportTable {
+  final String heading;
+  final List<String> headers;
+  final List<List<String>> rows;
+  /// Column holding CHINESE / NON-CHINESE / ... to colour, or -1.
+  final int resultColumn;
+  const ReportTable(this.heading, this.headers, this.rows, {this.resultColumn = -1});
+}
+
+/// A report made of summary lines, optional detail pairs and stat tiles,
+/// and tables. Built on the phone (see local_reports.dart).
+class TableReport {
+  final String title;
+  final List<String> summary;
+  final List<(String, String)> details;
+  final List<(String, String, String?)> stats;
+  final List<ReportTable> tables;
+  final (String, String, String)? verdict; // banner, headline, sub
+  const TableReport({required this.title, this.summary = const [], this.details = const [],
+      this.stats = const [], this.tables = const [], this.verdict});
+}
+
+String _resultBanner(String v) => switch (v) {
+      'CHINESE' => 'RED',
+      'NON-CHINESE' => 'GREEN',
+      'UNKNOWN' => 'YELLOW',
+      _ => 'GREY',
+    };
+
+Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVariant = 'default'}) async {
+  final logo = await _logo(logoVariant);
+  final doc = pw.Document(title: r.title, author: kAppName);
+  doc.addPage(pw.MultiPage(
+    theme: _theme(),
+    pageFormat: r.tables.any((t) => t.headers.length > 6)
+        ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(32),
+    footer: _footer,
+    build: (ctx) => [
+      _header(r.title, logo, meta, DateTime.now()),
+      pw.SizedBox(height: 12),
+      if (r.verdict != null) ...[
+        _verdictBox(r.verdict!.$1, r.verdict!.$2, r.verdict!.$3),
+        pw.SizedBox(height: 10),
+      ],
+      for (final line in r.summary)
+        pw.Padding(padding: const pw.EdgeInsets.only(bottom: 3),
+            child: pw.Text(_s(line), style: const pw.TextStyle(fontSize: 9.5))),
+      if (r.details.isNotEmpty) ...[
+        pw.SizedBox(height: 6),
+        pw.Table(
+          border: pw.TableBorder.all(color: _rule, width: 0.5),
+          columnWidths: const {0: pw.FixedColumnWidth(120), 1: pw.FlexColumnWidth()},
+          children: [
+            for (final d in r.details)
+              pw.TableRow(children: [_cellLabel(d.$1), _cell(_s(d.$2.isEmpty ? '-' : d.$2))]),
+          ],
+        ),
+      ],
+      if (r.stats.isNotEmpty) ...[
+        pw.SizedBox(height: 10),
+        pw.Row(children: [
+          for (final st in r.stats) pw.Expanded(child: pw.Container(
+            margin: const pw.EdgeInsets.only(right: 6),
+            padding: const pw.EdgeInsets.all(8),
+            decoration: pw.BoxDecoration(
+                color: st.$3 == null ? const PdfColor.fromInt(0xFFF3F5FA) : _bannerBg(st.$3!),
+                borderRadius: pw.BorderRadius.circular(6)),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text(st.$2, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold,
+                  color: st.$3 == null ? _navy : _bannerColor(st.$3!))),
+              pw.Text(_s(st.$1), style: const pw.TextStyle(fontSize: 7.5, color: _ink2)),
+            ]),
+          )),
+        ]),
+      ],
+      for (final t in r.tables) ...[
+        _section(t.heading),
+        if (t.rows.isEmpty)
+          pw.Text('Nothing to show.', style: const pw.TextStyle(fontSize: 9, color: _ink2))
+        else
+          pw.TableHelper.fromTextArray(
+            border: pw.TableBorder.all(color: _rule, width: 0.5),
+            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+            headerDecoration: const pw.BoxDecoration(color: _navy),
+            cellStyle: const pw.TextStyle(fontSize: 7.5),
+            headers: t.headers.map(_s).toList(),
+            data: [for (final row in t.rows) row.map(_s).toList()],
+            oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)),
+            cellDecoration: t.resultColumn < 0 ? null : (index, data, rowNum) =>
+                index == t.resultColumn && rowNum > 0 && _resultBanner('$data') != 'GREY'
+                    ? pw.BoxDecoration(color: _bannerBg(_resultBanner('$data')))
+                    : const pw.BoxDecoration(),
+          ),
+      ],
+      _signatures(meta),
+    ],
+  ));
+  return doc.save();
+}
+
+/// Saves [bytes] as a CSV file and opens the share sheet.
+Future<void> shareCsv(Uint8List bytes, String name) =>
+    _shareFile(bytes, name, 'csv', 'text/csv');
+
 /// Saves [bytes] to a temporary file and opens the share sheet (WhatsApp,
 /// email, Drive, print, Files ...).
-Future<void> sharePdf(Uint8List bytes, String name) async {
+Future<void> sharePdf(Uint8List bytes, String name) =>
+    _shareFile(bytes, name, 'pdf', 'application/pdf');
+
+Future<void> _shareFile(Uint8List bytes, String name, String ext, String mime) async {
   final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
-  final filename = '${name}_$stamp.pdf'.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
+  final filename = '${name}_$stamp.$ext'.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
   if (kIsWeb) {
     await SharePlus.instance.share(ShareParams(
-        files: [XFile.fromData(bytes, name: filename, mimeType: 'application/pdf')], subject: filename));
+        files: [XFile.fromData(bytes, name: filename, mimeType: mime)], subject: filename));
     return;
   }
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/$filename');
   await file.writeAsBytes(bytes, flush: true);
   await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/pdf')], subject: filename));
+      files: [XFile(file.path, mimeType: mime)], subject: filename));
 }

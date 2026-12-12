@@ -15,6 +15,7 @@ import 'online_lookup.dart';
 import '../widgets/app_logo.dart';
 import 'app_icon.dart';
 import 'biometric.dart';
+import 'local_inspections.dart';
 
 /// Where a result came from - shown on every result so a field user never
 /// mistakes a device-only check for a centrally recorded one.
@@ -208,6 +209,7 @@ class AppState extends ChangeNotifier {
     themeMode = store.themeMode;
     presentationMode = store.presentationMode;
     language = store.language;
+    localInspections.addAll(LocalInspection.decodeList(store.localInspectionsJson));
   }
 
   /// Signed in = holding a session that can still be renewed. An expired
@@ -730,7 +732,7 @@ class AppState extends ChangeNotifier {
       'client_uuid': clientUuid, 'input_mode': mode, 'raw_input': raw,
       'ocr_text': ocrText, 'device_id': store.deviceId,
       'scanned_at': at.toUtc().toIso8601String(),
-      if (activeInspectionId != null) 'inspection_id': activeInspectionId,
+      if (_serverInspectionId != null) 'inspection_id': _serverInspectionId,
       if (imageRef.isNotEmpty) 'image_ref': imageRef,
       if (symbology.isNotEmpty) 'barcode_symbology': symbology,
       'operator': operator,
@@ -741,7 +743,7 @@ class AppState extends ChangeNotifier {
         try {
           final res = await api.scan(
             clientUuid: clientUuid, inputMode: mode, rawInput: raw, ocrText: ocrText,
-            deviceId: store.deviceId, inspectionId: activeInspectionId,
+            deviceId: store.deviceId, inspectionId: _serverInspectionId,
             imageRef: imageRef, barcodeSymbology: symbology,
             scannedAt: at.toUtc().toIso8601String());
           serverVerdict = Verdict.fromServer(res);
@@ -785,6 +787,7 @@ class AppState extends ChangeNotifier {
       mode: mode, synced: status == ScanStatus.onlineVerified,
       clientUuid: clientUuid, scanId: scanId, status: status,
       banner: shown.banner, operator: operator,
+      inspectionId: activeInspectionId ?? '',
     );
     history.insert(0, entry);
     if (history.length > 2000) history.removeRange(2000, history.length);
@@ -923,6 +926,57 @@ class AppState extends ChangeNotifier {
   void setActiveInspection(String id, String number) {
     activeInspectionId = id;
     activeInspectionNumber = number;
+    notifyListeners();
+  }
+
+  // ---- inspections kept on this phone (no server, no sign-in) ----------- //
+  final List<LocalInspection> localInspections = [];
+
+  /// The active inspection id only if it is a server one - local ids never
+  /// go to the server.
+  String? get serverInspectionId => _serverInspectionId;
+  String? get _serverInspectionId =>
+      (activeInspectionId == null || activeInspectionId!.startsWith('L-')) ? null : activeInspectionId;
+
+  Future<void> _saveLocalInspections() =>
+      store.setLocalInspectionsJson(LocalInspection.encodeList(localInspections));
+
+  /// Creates an inspection on this phone and makes it active, so the next
+  /// checks are tagged to it.
+  Future<LocalInspection> startLocalInspection({String title = '', String platform = '',
+      String serialNumber = '', String location = '', String remarks = ''}) async {
+    final now = DateTime.now();
+    final day = '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    final sameDay = localInspections.where((i) => i.number.startsWith('INS-$day-')).length;
+    final insp = LocalInspection(
+      id: 'L-${_uuid.v4()}', number: 'INS-$day-${(sameDay + 1).toString().padLeft(2, '0')}',
+      title: title, platform: platform, serialNumber: serialNumber, location: location,
+      remarks: remarks, createdAt: now, createdBy: currentOperator,
+    );
+    localInspections.insert(0, insp);
+    await _saveLocalInspections();
+    setActiveInspection(insp.id, insp.number);
+    return insp;
+  }
+
+  List<HistoryEntry> checksFor(String inspectionId) =>
+      history.where((h) => h.inspectionId == inspectionId).toList();
+
+  Future<void> signLocalInspection(LocalInspection insp,
+      {required String signedBy, required bool escalate, String remarks = ''}) async {
+    insp.status = escalate ? 'escalated' : 'completed';
+    insp.signedBy = signedBy;
+    insp.signedAt = DateTime.now();
+    insp.signRemarks = remarks;
+    if (activeInspectionId == insp.id) clearActiveInspection();
+    await _saveLocalInspections();
+    notifyListeners();
+  }
+
+  Future<void> deleteLocalInspection(LocalInspection insp) async {
+    localInspections.removeWhere((i) => i.id == insp.id);
+    if (activeInspectionId == insp.id) clearActiveInspection();
+    await _saveLocalInspections();
     notifyListeners();
   }
 

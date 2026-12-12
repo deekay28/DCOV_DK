@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/app_state.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
+import 'local_analytics_view.dart';
 
 /// Surfaces GET /analytics - trends, leaderboards, and heat-map source data
 /// that /dashboard doesn't carry. Deliberately hand-rolled bars/lists in the
@@ -25,7 +27,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.app.isLoggedIn) _load();
   }
 
   Future<void> _load() async {
@@ -45,12 +47,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final t = context.tokens;
     final app = widget.app;
     return Scaffold(
-      appBar: AppBar(title: const Text('ANALYTICS'), actions: [
-        IconButton(icon: const Icon(Icons.refresh, size: 20), onPressed: _load),
+      appBar: AppBar(title: Text(context.tr('ANALYTICS')), actions: [
+        if (app.isLoggedIn)
+          IconButton(icon: const Icon(Icons.refresh, size: 20), onPressed: _load),
       ]),
       body: !app.isLoggedIn
-          ? _notice(t, 'Sign in to view analytics',
-              'Trends and leaderboards are computed from the server\'s scan history.')
+          ? LocalAnalyticsView(app: app)
           : Column(children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),

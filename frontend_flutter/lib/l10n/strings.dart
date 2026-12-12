@@ -217,4 +217,7 @@ const Map<String, String> _hi = {
   'All subsystems': 'सभी सबसिस्टम',
   'CATALOGUE': 'कैटलॉग',
   'HISTORY': 'इतिहास',
+  'ANALYTICS': 'विश्लेषण',
+  'INSPECTIONS': 'निरीक्षण',
+  'REPORTS': 'रिपोर्ट',
 };
