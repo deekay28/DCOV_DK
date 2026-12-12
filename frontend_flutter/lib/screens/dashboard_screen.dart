@@ -28,7 +28,7 @@ class DashboardScreen extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(16), children: [
       GridView.count(
         crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 1, crossAxisSpacing: 1, childAspectRatio: 1.7,
+        mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.6,
         children: [
           _gauge(context, '${counts['total']}', 'RECORDS', null),
           _gauge(context, '${counts['chinese']}', 'CHINESE ORIGIN', 'RED'),
@@ -65,8 +65,7 @@ class DashboardScreen extends StatelessWidget {
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('CHINESE-ORIGIN PARTS BY SUBSYSTEM', style: TextStyle(fontFamily: 'RobotoMono',
-              fontSize: 10, letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+          Text('CHINESE-ORIGIN PARTS BY SUBSYSTEM', style: dcovLabel(t.silk)),
           const SizedBox(height: 12),
           ...entries.map((e) {
             final crit = (policy[e.key]?['level'] == 'CRITICAL');
@@ -77,10 +76,12 @@ class DashboardScreen extends StatelessWidget {
               child: Row(children: [
                 SizedBox(width: 110, child: Text(e.key, style: TextStyle(fontSize: 12,
                     color: crit ? barColor : null))),
-                Expanded(child: Container(height: 14, decoration: BoxDecoration(color: t.panel2),
+                Expanded(child: Container(height: 12, clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: t.panel2, borderRadius: BorderRadius.circular(999)),
                   child: FractionallySizedBox(alignment: Alignment.centerLeft,
                       widthFactor: e.value / maxCount,
-                      child: Container(color: barColor)))),
+                      child: Container(decoration: BoxDecoration(color: barColor,
+                          borderRadius: BorderRadius.circular(999)))))),
                 const SizedBox(width: 8),
                 SizedBox(width: 22, child: Text('${e.value}', textAlign: TextAlign.right,
                     style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 12))),
@@ -91,8 +92,7 @@ class DashboardScreen extends StatelessWidget {
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('ACCEPTANCE POLICY', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-              letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+          Text('ACCEPTANCE POLICY', style: dcovLabel(t.silk)),
           const SizedBox(height: 8),
           Text('A Chinese-origin part in a CRITICAL subsystem is an escalation, not a note.',
               style: TextStyle(fontSize: 12.5, color: t.ink2)),
@@ -120,8 +120,15 @@ class DashboardScreen extends StatelessWidget {
     final t = context.tokens;
     final color = colorBand == null ? t.ink : DcovColors.forBanner(colorBand, Theme.of(context).brightness);
     return Container(
-      color: t.panel,
-      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: t.panel,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.rule),
+        gradient: colorBand == null ? null : LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [color.withValues(alpha: 0.14), t.panel]),
+      ),
+      padding: const EdgeInsets.all(14),
       // FittedBox scales the whole number+label block down together when
       // the window narrows, instead of letting the fixed 26px number text
       // overflow its cell - this grid's cells shrink with the window
@@ -134,9 +141,9 @@ class DashboardScreen extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(number, style: TextStyle(fontFamily: 'RobotoMono', fontSize: 26, fontWeight: FontWeight.w700, color: color)),
+            Text(number, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: color)),
             const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontFamily: 'RobotoMono', fontSize: 9.5, letterSpacing: 1.4, color: t.silk)),
+            Text(label, style: TextStyle(fontSize: 10.5, letterSpacing: 0.8, fontWeight: FontWeight.w700, color: t.silk)),
           ]),
       ),
     );

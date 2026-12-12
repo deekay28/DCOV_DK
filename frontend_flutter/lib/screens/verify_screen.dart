@@ -17,9 +17,16 @@ import '../theme/dcov_theme.dart';
 import '../widgets/online_lookup_card.dart';
 import '../widgets/verdict_widgets.dart';
 
+/// How the Verify tab should start when opened from Home or the Catalogue.
+enum VerifyStart { none, type, scan, photo }
+
 class VerifyScreen extends StatefulWidget {
   final AppState app;
-  const VerifyScreen({super.key, required this.app});
+  /// Marking to check straight away (e.g. a row tapped in the Catalogue).
+  final String initialMarking;
+  final VerifyStart start;
+  const VerifyScreen({super.key, required this.app, this.initialMarking = '',
+      this.start = VerifyStart.none});
   @override
   State<VerifyScreen> createState() => _VerifyScreenState();
 }
@@ -44,6 +51,26 @@ class _VerifyScreenState extends State<VerifyScreen> {
   /// Bumped on every new verification so a slow lookup for an earlier item
   /// never lands on a newer result.
   int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialMarking.trim().isEmpty && widget.start == VerifyStart.none) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.initialMarking.trim().isNotEmpty) {
+        _controller.text = widget.initialMarking;
+        _runVerify(widget.initialMarking);
+        return;
+      }
+      switch (widget.start) {
+        case VerifyStart.scan: _scanCode(); break;
+        case VerifyStart.photo: _photographChip(); break;
+        case VerifyStart.type: _focus.requestFocus(); break;
+        case VerifyStart.none: break;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -300,7 +327,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
                     decoration: BoxDecoration(
                       border: Border.all(color: DcovColors.forBanner(
                           'GREEN', Theme.of(context).brightness)),
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(children: [
                       Icon(Icons.radio_button_checked, size: 13,
@@ -328,8 +355,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
         Card(child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('TRY A MARKING FROM THE CATALOGUE', style: TextStyle(fontFamily: 'RobotoMono',
-                fontSize: 10, letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+            Text('DEMO MARKINGS \u2014 TAP TO TRY', style: dcovLabel(t.silk)),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: samples.map((s) => OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40),
@@ -346,7 +372,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
         )),
         if (_outcome == null && _photoLines != null) ...[
           const SizedBox(height: 14),
-          if (_photo != null) ClipRRect(borderRadius: BorderRadius.circular(4),
+          if (_photo != null) ClipRRect(borderRadius: BorderRadius.circular(12),
               child: Image.memory(_photo!, height: 160, fit: BoxFit.contain)),
           const SizedBox(height: 8),
           PhotoCheckCard(lines: _photoLines!, busy: _photoBusy),
@@ -428,12 +454,20 @@ class _EntryCard extends StatelessWidget {
     return Card(child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('MARKING ENTRY', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-            letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        Text('Type the marking exactly as etched, or scan a coded label. '
-             'Case, spaces and dashes are ignored.',
-            style: TextStyle(fontSize: 12.5, color: t.ink2)),
+        Row(children: [
+          Container(
+            width: 46, height: 46,
+            decoration: BoxDecoration(gradient: t.heroGradient, borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.memory_rounded, color: Colors.white, size: 26)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Check a component', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text('Type the marking as etched, or scan / photograph it. '
+                 'Case, spaces and dashes are ignored.',
+                style: TextStyle(fontSize: 12.5, color: t.ink2, height: 1.35)),
+          ])),
+        ]),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: TextField(
@@ -475,22 +509,59 @@ class _EntryCard extends StatelessWidget {
             helperText: 'Used to detect re-marked chips: country and site codes are cross-checked.',
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: OutlinedButton.icon(
-              onPressed: onScan, icon: const Icon(Icons.qr_code_scanner, size: 18),
-              label: const Text('SCAN CODE'))),
-          const SizedBox(width: 8),
-          Expanded(child: OutlinedButton.icon(
-              onPressed: onPhoto, icon: const Icon(Icons.center_focus_strong, size: 18),
-              label: const Text('PHOTOGRAPH CHIP'))),
+          Expanded(child: _ActionTile(icon: Icons.qr_code_scanner_rounded, label: 'SCAN CODE',
+              caption: 'Barcode / QR label', onTap: onScan)),
+          const SizedBox(width: 10),
+          Expanded(child: _ActionTile(icon: Icons.photo_camera_rounded, label: 'PHOTOGRAPH CHIP',
+              caption: 'Read markings (OCR)', onTap: onPhoto)),
         ]),
-        const SizedBox(height: 10),
-        Text('$catalogCount records loaded. Works with no network \u2014 nothing you '
-             'type leaves this device unless you are signed in and online.',
-            style: TextStyle(fontSize: 12, color: t.ink2)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Icon(Icons.storage_rounded, size: 15, color: t.silk),
+          const SizedBox(width: 6),
+          Expanded(child: Text('$catalogCount records loaded \u00b7 works with no network. Nothing you '
+               'type leaves this device unless you are signed in and online.',
+              style: TextStyle(fontSize: 11.5, color: t.ink2))),
+        ]),
       ]),
     ));
+  }
+}
+
+/// Large tappable tile with an icon on a tinted accent square.
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label, caption;
+  final VoidCallback onTap;
+  const _ActionTile({required this.icon, required this.label, required this.caption,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: t.accent.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(children: [
+            Icon(icon, color: t.accent, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.ink)),
+              Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: t.ink2)),
+            ])),
+          ]),
+        ),
+      ),
+    );
   }
 }
 
@@ -505,8 +576,7 @@ class _ComponentCard extends StatelessWidget {
     if (c == null) {
       return Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('NO RECORD', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-              letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+          Text('NO RECORD', style: dcovLabel(t.silk)),
           const SizedBox(height: 8),
           Text(
             ['conflict', 'ambiguous_prefix', 'ambiguous_fuzzy'].contains(match.method)
@@ -526,8 +596,7 @@ class _ComponentCard extends StatelessWidget {
     final comp = Component.fromMap(c);
     return Card(child: Padding(padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CATALOGUE RECORD', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-            letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+        Text('CATALOGUE RECORD', style: dcovLabel(t.silk)),
         const SizedBox(height: 8),
         Text(comp.componentName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
@@ -794,7 +863,7 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12))),
           padding: const EdgeInsets.all(16),
           child: ListView(controller: controller, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(4),
+            ClipRRect(borderRadius: BorderRadius.circular(12),
                 child: Image.memory(widget.bytes, height: 220, fit: BoxFit.contain)),
             const SizedBox(height: 12),
             if (_deviceBusy)
@@ -894,7 +963,7 @@ class _StatusStrip extends StatelessWidget {
     final when = DateFormat('yyyy-MM-dd HH:mm:ss').format(outcome.at);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(3)),
+      decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(icon, size: 16, color: c),
@@ -972,8 +1041,7 @@ class _EvidenceCard extends StatelessWidget {
     return Card(child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('EVIDENCE', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-            letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+        Text('EVIDENCE', style: dcovLabel(t.silk)),
         const SizedBox(height: 4),
         SpecList(specs: [
           MapEntry('Read', outcome.entry.raw.replaceAll(RegExp(r'[\x00-\x1f]'), ' ')),
@@ -1014,8 +1082,7 @@ class _MarkingFindingsCard extends StatelessWidget {
     return Card(child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('MARKING CONSISTENCY', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-            letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+        Text('MARKING CONSISTENCY', style: dcovLabel(t.silk)),
         if (analysis.countryCode != null) ...[
           const SizedBox(height: 6),
           Text('Country code read: ${analysis.countryCode} (${analysis.country})',

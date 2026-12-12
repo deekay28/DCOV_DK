@@ -122,8 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _pinForm(DcovTokens t) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('WELCOME BACK', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-            letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+        Text('WELCOME BACK', style: dcovLabel(t.silk)),
         const SizedBox(height: 6),
         Text(_pinUsername!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
@@ -146,8 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ]);
 
   Widget _passwordForm(DcovTokens t) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('SIGN IN', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-            letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+        Text('SIGN IN', style: dcovLabel(t.silk)),
         const SizedBox(height: 14),
         TextField(controller: _user, textInputAction: TextInputAction.next,
             decoration: const InputDecoration(labelText: 'Username')),

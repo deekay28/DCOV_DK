@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/app_state.dart';
 import '../services/matching.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/verdict_widgets.dart';
 
 class CatalogScreen extends StatefulWidget {
   final AppState app;
@@ -51,8 +52,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         padding: const EdgeInsets.all(16),
         child: Card(child: Padding(padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('CATALOGUE SEARCH', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-                letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+            Text('CATALOGUE SEARCH', style: dcovLabel(t.silk)),
             const SizedBox(height: 10),
             TextField(controller: _q, onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(hintText: 'Part number, manufacturer, subsystem\u2026',
@@ -114,8 +114,11 @@ class _ComponentTile extends StatelessWidget {
         ? row['chip_number'].toString() : row['part_number']?.toString() ?? '';
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 6),
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      leading: Container(width: 38, height: 38,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12)),
+          child: Icon(verdictIcon(isChinese == 'YES' ? 'RED' : isChinese == 'NO' ? 'GREEN' : 'YELLOW'),
+              color: color, size: 22)),
       title: Text(row['component_name']?.toString() ?? '', style: const TextStyle(fontSize: 14)),
       subtitle: Text('$marking \u00b7 ${row['manufacturer'] ?? ''} \u00b7 ${row['country_of_origin'] ?? '\u2014'}',
           style: TextStyle(fontFamily: 'RobotoMono', fontSize: 11.5, color: t.ink2)),

@@ -308,16 +308,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             _section(t, 'APPEARANCE', [
               Row(children: [
-                Expanded(child: Text('Theme', style: TextStyle(fontSize: 13))),
+                const Expanded(child: Text('Theme', style: TextStyle(fontSize: 13))),
                 SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
-                    ButtonSegment(value: 'dark', label: Text('DARK')),
+                    ButtonSegment(value: 'system', label: Text('AUTO')),
                     ButtonSegment(value: 'light', label: Text('LIGHT')),
+                    ButtonSegment(value: 'dark', label: Text('DARK')),
                   ],
                   selected: {app.themeMode},
                   onSelectionChanged: (s) => app.setThemeMode(s.first),
                 ),
               ]),
+              const SizedBox(height: 4),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Presentation mode', style: TextStyle(fontSize: 13.5)),
+                subtitle: Text('Larger text for showing the app on a TV, projector or laptop '
+                    '(screen mirroring). See docs/DEMO_ON_TV_OR_LAPTOP.md.',
+                    style: TextStyle(fontSize: 12, color: t.ink2)),
+                value: app.presentationMode,
+                onChanged: (v) async { await app.setPresentationMode(v); if (mounted) setState(() {}); },
+              ),
             ]),
 
             _section(t, 'DEVICE', [
@@ -363,8 +375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10.5,
-                letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+            Text(title, style: dcovLabel(t.silk)),
             const SizedBox(height: 12),
             ...children,
           ]),

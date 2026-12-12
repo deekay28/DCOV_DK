@@ -31,6 +31,7 @@ class LocalStore {
   static const _kAppLockPin = 'dcov.app_lock_pin';   // local screen-lock PIN, secure storage
   static const _kAutoLockMinutes = 'dcov.auto_lock_minutes'; // 0 = disabled
   static const _kOnlineAutoSearch = 'dcov.online_auto_search';
+  static const _kPresentation = 'dcov.presentation_mode';
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
@@ -94,6 +95,10 @@ class LocalStore {
 
   // ---- settings --------------------------------------------------------- //
   /// Search online automatically when a marking/photo is not in the catalogue.
+  /// Larger text and controls for showing the app on a TV or projector.
+  bool get presentationMode => _prefs.getBool(_kPresentation) ?? false;
+  Future<void> setPresentationMode(bool v) => _prefs.setBool(_kPresentation, v);
+
   bool get onlineAutoSearch => _prefs.getBool(_kOnlineAutoSearch) ?? true;
   Future<void> setOnlineAutoSearch(bool v) => _prefs.setBool(_kOnlineAutoSearch, v);
 
@@ -104,7 +109,7 @@ class LocalStore {
   bool get hasBaseUrl => baseUrl.trim().isNotEmpty;
   Future<void> setBaseUrl(String v) => _prefs.setString(_kBaseUrl, v);
 
-  String get themeMode => _prefs.getString(_kThemeMode) ?? 'dark';
+  String get themeMode => _prefs.getString(_kThemeMode) ?? 'system';
   Future<void> setThemeMode(String v) => _prefs.setString(_kThemeMode, v);
 
   String get deviceId {

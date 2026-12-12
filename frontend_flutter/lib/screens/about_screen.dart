@@ -23,15 +23,14 @@ class AboutScreen extends StatelessWidget {
       const SizedBox(height: 8),
       Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('WHAT A RESULT MEANS', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-              letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+          Text('WHAT A RESULT MEANS', style: dcovLabel(t.silk)),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
                 color: DcovColors.bgForBanner('YELLOW', Theme.of(context).brightness),
                 border: Border.all(color: DcovColors.forBanner('YELLOW', Theme.of(context).brightness)),
-                borderRadius: BorderRadius.circular(3)),
+                borderRadius: BorderRadius.circular(12)),
             child: Text.rich(TextSpan(style: TextStyle(
                 color: DcovColors.forBanner('YELLOW', Theme.of(context).brightness), fontSize: 13, height: 1.5),
               children: const [
@@ -58,8 +57,7 @@ class AboutScreen extends StatelessWidget {
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('MATCHING CASCADE', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-              letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+          Text('MATCHING CASCADE', style: dcovLabel(t.silk)),
           const SizedBox(height: 10),
           _p(context, 'Every lookup runs the same six layers, cheapest first, and stops at the '
               'first hit: coded payload, normalised key, lot-code strip, single-glyph OCR repair, '
@@ -77,8 +75,7 @@ class AboutScreen extends StatelessWidget {
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('DATA PROVENANCE', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
-              letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+          Text('DATA PROVENANCE', style: dcovLabel(t.silk)),
           const SizedBox(height: 10),
           _p(context, 'Catalogue source: ${app.catalog.source == "server" ? "live server sync" : app.catalog.source == "server_cache" ? "last server sync, cached on this device" : "bundled offline seed"}'
               '${app.catalog.loadedAt != null ? " \u00b7 loaded ${app.catalog.loadedAt}" : ""}. '

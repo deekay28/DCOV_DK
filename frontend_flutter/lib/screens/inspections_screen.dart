@@ -223,8 +223,7 @@ class _CreateInspectionSheetState extends State<_CreateInspectionSheet> {
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('NEW INSPECTION', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10.5,
-                letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+            Text('NEW INSPECTION', style: dcovLabel(t.silk)),
             const SizedBox(height: 14),
             TextField(controller: _platform,
                 decoration: const InputDecoration(labelText: 'Platform / drone type')),
@@ -368,15 +367,14 @@ class _InspectionDetailScreenState extends State<InspectionDetailScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(border: Border.all(color: t.rule), borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(border: Border.all(color: t.rule), borderRadius: BorderRadius.circular(12)),
           child: Text(
               'Signed ${insp['signed_at'] ?? ''} - verdict: ${insp['verdict']}. '
               'Signed inspections are immutable.',
               style: TextStyle(fontSize: 12, color: t.ink2)),
         ),
       const SizedBox(height: 20),
-      Text('SCANS (${scans.length})', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10.5,
-          letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+      Text('SCANS (${scans.length})', style: dcovLabel(t.silk)),
       const SizedBox(height: 8),
       for (final s in scans)
         Card(

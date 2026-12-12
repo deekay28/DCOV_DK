@@ -440,7 +440,7 @@ class FreeOriginLookup {
       final s = await _http.get(Uri.https('www.wikidata.org', '/w/api.php', {
         'action': 'wbsearchentities', 'search': name, 'language': 'en', 'type': 'item',
         'limit': '5', 'format': 'json',
-      }), headers: {'User-Agent': 'DCOV-field-app/1.3 (component origin check)'}).timeout(timeout);
+      }), headers: {'User-Agent': 'DCOV-field-app/1.4 (component origin check)'}).timeout(timeout);
       if (s.statusCode != 200) return null;
       final results = ((jsonDecode(s.body) as Map)['search'] as List?) ?? const [];
       final pick = results.whereType<Map>().firstWhere(
@@ -451,7 +451,7 @@ class FreeOriginLookup {
       if (id == null) return null;
       final g = await _http.get(Uri.https('www.wikidata.org', '/w/api.php', {
         'action': 'wbgetentities', 'ids': id, 'props': 'claims', 'format': 'json',
-      }), headers: {'User-Agent': 'DCOV-field-app/1.3 (component origin check)'}).timeout(timeout);
+      }), headers: {'User-Agent': 'DCOV-field-app/1.4 (component origin check)'}).timeout(timeout);
       if (g.statusCode != 200) return null;
       final claims = ((((jsonDecode(g.body) as Map)['entities'] as Map?)?[id] as Map?)?['claims']
           as Map?) ?? const {};

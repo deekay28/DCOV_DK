@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
-import 'about_screen.dart';
+import '../widgets/app_logo.dart';
 import 'analytics_screen.dart';
 import 'catalog_screen.dart';
 import 'dashboard_screen.dart';
+import 'home_screen.dart';
 import 'history_screen.dart';
 import 'import_screen.dart';
 import 'inspections_screen.dart';
@@ -24,12 +25,28 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  // Tabs: 0 Home, 1 Verify, 2 Catalogue, 3 History, 4 Insights.
   int _tab = 0;
   String _pendingMarking = '';
+  VerifyStart _pendingStart = VerifyStart.none;
   int _verifySeed = 0;
 
+  static const _dest = [
+    (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Home'),
+    (Icons.center_focus_weak_outlined, Icons.center_focus_strong_rounded, 'Verify'),
+    (Icons.manage_search_outlined, Icons.manage_search_rounded, 'Catalogue'),
+    (Icons.history_outlined, Icons.history_rounded, 'History'),
+    (Icons.insights_outlined, Icons.insights_rounded, 'Insights'),
+  ];
+
   void _openInVerify(String marking) {
-    setState(() { _pendingMarking = marking; _verifySeed++; _tab = 0; });
+    setState(() {
+      _pendingMarking = marking; _pendingStart = VerifyStart.none; _verifySeed++; _tab = 1;
+    });
+  }
+
+  void _startVerify(VerifyStart start) {
+    setState(() { _pendingMarking = ''; _pendingStart = start; _verifySeed++; _tab = 1; });
   }
 
   Future<void> _openLogin() async {
@@ -45,114 +62,186 @@ class _HomeShellState extends State<HomeShell> {
     ));
   }
 
+  void _openAccount() {
+    final app = widget.app;
+    if (!app.isLoggedIn && app.isLocalSignedIn) {
+      showModalBottomSheet(context: context, isScrollControlled: true,
+          builder: (_) => LocalAccountSheet(app: app));
+    } else if (app.isLoggedIn) {
+      // isScrollControlled: the sheet re-measures against the window on
+      // resize instead of keeping a height fixed when it first opened.
+      showModalBottomSheet(context: context, isScrollControlled: true,
+          builder: (_) => _AccountSheet(app: app));
+    } else {
+      _openLogin();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final app = widget.app;
+    final width = MediaQuery.of(context).size.width;
+    final wide = width >= 840;
     final screens = [
-      VerifyScreen(key: ValueKey('verify-$_verifySeed-$_pendingMarking'), app: app),
+      HomeScreen(app: app, onStart: _startVerify, onOpen: _openInVerify,
+          onTab: (i) => setState(() => _tab = i)),
+      VerifyScreen(key: ValueKey('verify-$_verifySeed'), app: app,
+          initialMarking: _pendingMarking, start: _pendingStart),
       CatalogScreen(app: app, onOpen: _openInVerify),
       HistoryScreen(app: app),
       DashboardScreen(app: app),
-      AboutScreen(app: app),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text.rich(TextSpan(children: [
-          const TextSpan(text: 'DCOV', style: TextStyle(fontWeight: FontWeight.w800)),
-          TextSpan(text: '/verify', style: TextStyle(color: t.silk, fontWeight: FontWeight.w400)),
+    // IndexedStack keeps every tab's state; each tab fades in when shown.
+    final body = ListenableBuilder(listenable: app, builder: (_, __) => IndexedStack(
+      index: _tab,
+      children: [
+        for (var i = 0; i < screens.length; i++) AnimatedOpacity(
+          opacity: i == _tab ? 1 : 0,
+          duration: Duration(milliseconds: i == _tab ? 240 : 0),
+          curve: Curves.easeOut,
+          child: screens[i]),
+      ],
+    ));
+
+    final appBar = AppBar(
+      titleSpacing: wide ? 20 : 16,
+      title: Row(children: [
+        if (!wide) ...[const AppLogo(size: 32), const SizedBox(width: 10)],
+        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(_tab == 0 ? 'DCOV' : _dest[_tab].$3, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          if (_tab == 0) Text('Origin verification', maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: t.ink2, fontWeight: FontWeight.w500)),
         ])),
-        actions: [
-          // One combined pill: on a 360 dp phone two pills plus five icon
-          // buttons overflowed the app bar.
-          _pill(context,
-              '${app.online ? 'ONLINE' : 'OFFLINE'}${app.pendingSyncCount > 0 ? ' \u00b7 ${app.pendingSyncCount} PENDING' : ''}'
-              '${MediaQuery.of(context).size.width >= 600 ? (app.catalog.source == 'bundled' ? ' \u00b7 DB BUNDLED' : app.catalog.source == 'device_import' ? ' \u00b7 DB IMPORTED' : ' \u00b7 DB SYNCED') : ''}',
-              live: app.online),
-          const SizedBox(width: 2),
-          Stack(clipBehavior: Clip.none, children: [
-            IconButton(
-              icon: const Icon(Icons.notifications_outlined, size: 20),
-              tooltip: 'Notifications',
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => NotificationsScreen(app: app))),
+      ]),
+      actions: [
+        _StatusChip(online: app.online, pending: app.pendingSyncCount,
+            source: width >= 600 ? app.catalog.source : null),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: 'Notifications',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => NotificationsScreen(app: app))),
+          icon: Badge(
+            isLabelVisible: app.unreadNotificationCount > 0,
+            label: Text('${app.unreadNotificationCount}'),
+            backgroundColor: DcovColors.forBanner('RED', Theme.of(context).brightness),
+            child: const Icon(Icons.notifications_none_rounded)),
+        ),
+        if (width >= 480) IconButton(
+          icon: const Icon(Icons.settings_outlined),
+          tooltip: 'Settings',
+          onPressed: _openSettings,
+        ),
+        IconButton(
+          tooltip: app.isLoggedIn
+              ? app.session!.username
+              : app.isLocalSignedIn ? '${app.localUser!.username} (this device)' : 'Sign in',
+          onPressed: _openAccount,
+          icon: CircleAvatar(
+            radius: 15,
+            backgroundColor: t.accent.withValues(alpha: 0.15),
+            child: Icon(app.isLoggedIn || app.isLocalSignedIn
+                ? Icons.person_rounded : Icons.person_outline_rounded, size: 18, color: t.accent)),
+        ),
+        if (width >= 600) IconButton(
+          tooltip: 'Light / dark',
+          icon: Icon(Theme.of(context).brightness == Brightness.dark
+              ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+          onPressed: () => app.setThemeMode(
+              Theme.of(context).brightness == Brightness.dark ? 'light' : 'dark'),
+        ),
+        const SizedBox(width: 6),
+      ],
+    );
+
+    if (wide) {
+      return Scaffold(
+        appBar: appBar,
+        body: Row(children: [
+          NavigationRail(
+            extended: width >= 1200,
+            minExtendedWidth: 210,
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            labelType: width >= 1200 ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+            leading: Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 16),
+              child: Column(children: [
+                const AppLogo(size: 56),
+                if (width >= 1200) ...[
+                  const SizedBox(height: 8),
+                  Text('DCOV', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: t.ink)),
+                ],
+                const SizedBox(height: 14),
+                FloatingActionButton(
+                  heroTag: 'rail-scan', elevation: 0,
+                  backgroundColor: t.accent, foregroundColor: Colors.white,
+                  tooltip: 'Scan code',
+                  onPressed: () => _startVerify(VerifyStart.scan),
+                  child: const Icon(Icons.qr_code_scanner_rounded)),
+              ]),
             ),
-            if (app.unreadNotificationCount > 0)
-              Positioned(
-                right: 6, top: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: DcovColors.forBanner('RED', Theme.of(context).brightness),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  constraints: const BoxConstraints(minWidth: 14),
-                  child: Text('${app.unreadNotificationCount}', textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
-                ),
-              ),
-          ]),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, size: 20),
-            tooltip: 'Settings',
-            onPressed: _openSettings,
+            destinations: [
+              for (final d in _dest) NavigationRailDestination(
+                  icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+            ],
           ),
-          IconButton(
-            icon: Icon(app.isLoggedIn || app.isLocalSignedIn ? Icons.person : Icons.person_outline, size: 20),
-            tooltip: app.isLoggedIn
-                ? app.session!.username
-                : app.isLocalSignedIn ? '${app.localUser!.username} (this device)' : 'Sign in',
-            onPressed: !app.isLoggedIn && app.isLocalSignedIn
-                ? () => showModalBottomSheet(context: context, isScrollControlled: true,
-                    builder: (_) => LocalAccountSheet(app: app))
-                : app.isLoggedIn
-                ? () => showModalBottomSheet(
-                    context: context,
-                    // isScrollControlled matters beyond just "let it get
-                    // taller": without it, a bottom sheet's height is
-                    // capped at a fixed fraction of the screen computed
-                    // once, rather than recomputed against the window's
-                    // actual current constraints - which is why resizing
-                    // the window's height (not width) while this sheet was
-                    // open left it stuck at the wrong size and unresponsive
-                    // to taps in the mismatched area. Combined with the
-                    // SingleChildScrollView already inside _AccountSheet,
-                    // this makes it correctly interactive at any window
-                    // size, not just tall enough to avoid scrolling.
-                    isScrollControlled: true,
-                    builder: (_) => _AccountSheet(app: app))
-                : _openLogin,
-          ),
-          if (MediaQuery.of(context).size.width >= 600) IconButton(
-            icon: const Icon(Icons.brightness_6, size: 20),
-            onPressed: () => app.setThemeMode(app.themeMode == 'dark' ? 'light' : 'dark'),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: ListenableBuilder(listenable: app, builder: (_, __) => IndexedStack(index: _tab, children: screens)),
+          VerticalDivider(width: 1, color: t.rule),
+          Expanded(child: Align(alignment: Alignment.topCenter,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180), child: body))),
+        ]),
+      );
+    }
+
+    return Scaffold(
+      appBar: appBar,
+      body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.center_focus_weak_outlined), label: 'VERIFY'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'CATALOGUE'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'HISTORY'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'OVERVIEW'),
-          NavigationDestination(icon: Icon(Icons.info_outline), label: 'LIMITS'),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: [
+          for (final d in _dest) NavigationDestination(
+              icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
         ],
       ),
     );
   }
+}
 
-  Widget _pill(BuildContext context, String text, {bool live = false}) {
+/// Compact connection status: a coloured dot plus ONLINE / OFFLINE.
+class _StatusChip extends StatelessWidget {
+  final bool online;
+  final int pending;
+  final String? source;
+  const _StatusChip({required this.online, required this.pending, this.source});
+
+  @override
+  Widget build(BuildContext context) {
     final t = context.tokens;
+    final b = Theme.of(context).brightness;
+    final dot = online ? DcovColors.forBanner('GREEN', b) : t.silk;
+    final extra = [
+      if (pending > 0) '$pending pending',
+      if (source != null) source == 'bundled' ? 'DB bundled'
+          : source == 'device_import' ? 'DB imported' : 'DB synced',
+    ];
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-      decoration: BoxDecoration(border: Border.all(color: t.rule), borderRadius: BorderRadius.circular(2)),
-      child: Text(text, style: TextStyle(fontFamily: 'RobotoMono', fontSize: 9.5, letterSpacing: 1,
-          color: live ? t.ink : t.ink2)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: t.panel, borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: t.rule)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 8, height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle,
+                boxShadow: online ? [BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 6)] : null)),
+        const SizedBox(width: 6),
+        Text([online ? 'Online' : 'Offline', ...extra].join(' · '),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700,
+                color: online ? t.ink : t.ink2)),
+      ]),
     );
   }
 }

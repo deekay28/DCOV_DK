@@ -36,6 +36,16 @@ String bannerSubFor(Verdict v) {
   return kBannerSub[v.result] ?? '';
 }
 
+/// Icon that goes with each verdict colour.
+IconData verdictIcon(String banner) {
+  switch (banner) {
+    case 'RED': return Icons.gpp_bad_rounded;
+    case 'GREEN': return Icons.verified_user_rounded;
+    case 'YELLOW': return Icons.report_problem_rounded;
+    default: return Icons.help_center_rounded;
+  }
+}
+
 class VerdictBanner extends StatelessWidget {
   final Verdict verdict;
   const VerdictBanner({super.key, required this.verdict});
@@ -45,35 +55,56 @@ class VerdictBanner extends StatelessWidget {
     final b = Theme.of(context).brightness;
     final fg = DcovColors.forBanner(verdict.banner, b);
     final bg = DcovColors.bgForBanner(verdict.banner, b);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.92, end: 1), duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutBack,
+      builder: (context, k, child) => Transform.scale(scale: k, child: child),
+      child: Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: bg, border: Border.all(color: fg), borderRadius: BorderRadius.circular(3)),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color.alphaBlend(fg.withValues(alpha: 0.16), bg), bg]),
+        border: Border.all(color: fg.withValues(alpha: 0.9), width: 1.4),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: fg.withValues(alpha: 0.18), blurRadius: 20, offset: const Offset(0, 4))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('VERDICT', style: TextStyle(color: fg.withValues(alpha: 0.85), fontFamily: 'RobotoMono',
-            fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Text(verdict.headline, style: TextStyle(color: fg, fontSize: 24, fontWeight: FontWeight.w800,
-            letterSpacing: -0.3, height: 1.15)),
-        const SizedBox(height: 8),
-        Text(bannerSubFor(verdict), style: TextStyle(color: fg, fontSize: 13.5, height: 1.4)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 52, height: 52,
+            decoration: BoxDecoration(color: fg.withValues(alpha: 0.18), shape: BoxShape.circle),
+            child: Icon(verdictIcon(verdict.banner), color: fg, size: 30)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('VERDICT', style: dcovLabel(fg.withValues(alpha: 0.85))),
+            const SizedBox(height: 4),
+            Text(verdict.headline, style: TextStyle(color: fg, fontSize: 23, fontWeight: FontWeight.w900,
+                letterSpacing: -0.2, height: 1.15)),
+          ])),
+        ]),
+        const SizedBox(height: 12),
+        Text(bannerSubFor(verdict), style: TextStyle(color: fg, fontSize: 14, height: 1.45)),
         if (verdict.escalate || verdict.action.isNotEmpty) ...[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-                border: Border.all(color: fg, style: BorderStyle.solid),
-                borderRadius: BorderRadius.circular(2)),
-            child: Text(
-              verdict.escalate
-                  ? 'Escalate. ${verdict.escalationNote}'
-                  : verdict.action,
-              style: TextStyle(color: fg, fontSize: 12.5, height: 1.45),
-            ),
+                color: fg.withValues(alpha: 0.10),
+                border: Border.all(color: fg.withValues(alpha: 0.6)),
+                borderRadius: BorderRadius.circular(14)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(verdict.escalate ? Icons.campaign_rounded : Icons.task_alt_rounded, color: fg, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text(
+                verdict.escalate
+                    ? 'Escalate. ${verdict.escalationNote}'
+                    : verdict.action,
+                style: TextStyle(color: fg, fontSize: 13, height: 1.45),
+              )),
+            ]),
           ),
         ],
       ]),
-    );
+    ));
   }
 }
 
@@ -93,7 +124,7 @@ class ReadoutPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: t.panel2, border: Border.all(color: t.rule),
-          borderRadius: BorderRadius.circular(3)),
+          borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _silk(context, 'MARKING AS READ \u2192 AS SEARCHED'),
         const SizedBox(height: 8),
@@ -111,9 +142,8 @@ class ReadoutPanel extends StatelessWidget {
     );
   }
 
-  Widget _silk(BuildContext context, String text) => Text(text, style: TextStyle(
-      fontFamily: 'RobotoMono', fontSize: 10, letterSpacing: 2,
-      fontWeight: FontWeight.w600, color: context.tokens.silk));
+  Widget _silk(BuildContext context, String text) =>
+      Text(text, style: dcovLabel(context.tokens.silk));
 }
 
 class _GlyphRow extends StatelessWidget {
@@ -182,9 +212,11 @@ class Tag extends StatelessWidget {
     final color = critical ? DcovColors.forBanner('RED', Theme.of(context).brightness) : t.ink2;
     return Container(
       margin: const EdgeInsets.only(right: 5, bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(border: Border.all(color: critical ? color : t.rule),
-          borderRadius: BorderRadius.circular(2)),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+          color: critical ? color.withValues(alpha: 0.12) : t.panel2,
+          border: Border.all(color: critical ? color : t.rule),
+          borderRadius: BorderRadius.circular(999)),
       child: Text(text, style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
           letterSpacing: 1, color: color)),
     );

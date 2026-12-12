@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/verdict_widgets.dart';
 
 class HistoryScreen extends StatelessWidget {
   final AppState app;
@@ -19,8 +20,7 @@ class HistoryScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Card(child: Padding(padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('INSPECTION HISTORY \u2014 THIS DEVICE', style: TextStyle(fontFamily: 'RobotoMono',
-                fontSize: 10, letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+            Text('INSPECTION HISTORY \u2014 THIS DEVICE', style: dcovLabel(t.silk)),
             const SizedBox(height: 8),
             Text(
               app.isLoggedIn
@@ -61,16 +61,17 @@ class HistoryScreen extends StatelessWidget {
               separatorBuilder: (_, __) => Divider(color: t.rule, height: 1),
               itemBuilder: (_, i) {
                 final h = items[i];
-                final color = DcovColors.forBanner(
-                    h.banner.isNotEmpty ? h.banner :
+                final banner = h.banner.isNotEmpty ? h.banner :
                     h.result == 'chinese' ? 'RED' :
                     h.result == 'non_chinese' ? 'GREEN' :
-                    h.result == 'unknown_origin' ? 'YELLOW' : 'GREY',
-                    Theme.of(context).brightness);
+                    h.result == 'unknown_origin' ? 'YELLOW' : 'GREY';
+                final color = DcovColors.forBanner(banner, Theme.of(context).brightness);
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 6),
-                      decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                  leading: Container(width: 38, height: 38,
+                      decoration: BoxDecoration(color: color.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12)),
+                      child: Icon(verdictIcon(banner), color: color, size: 22)),
                   title: Text(h.raw, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13.5)),
                   subtitle: Text(
                       '${h.componentName.isNotEmpty ? h.componentName : 'no catalogue match'} \u00b7 '

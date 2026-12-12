@@ -174,7 +174,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         border: Border.all(color: DcovColors.forBanner(banner, Theme.of(context).brightness)),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text('${key.replaceAll('_', ' ')}: $count',
           style: TextStyle(fontSize: 11.5, fontFamily: 'RobotoMono',

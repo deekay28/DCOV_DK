@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0 (build 7) - modern interface, presentation mode
+
+- **New look**: navy-and-azure design with rounded cards, gradient header,
+  verdict banners with icons, and verdict icons in History and Catalogue.
+  Theme now follows the phone (Auto / Light / Dark in Settings).
+- **New Home tab**: status, one-tap *Scan code / Photograph / Type marking*,
+  catalogue chart, recent checks and a grid of every tool.
+  Tabs are now Home, Verify, Catalogue, History, Insights; *About & limits*
+  is on Home.
+- **Wide screens** (tablet, landscape, laptop, TV) get a side menu and a
+  two-column Home.
+- **Presentation mode** (Home → Present, or Settings): 25% larger text for
+  demos on a TV, projector or laptop. See `docs/DEMO_ON_TV_OR_LAPTOP.md`.
+- Fixed: tapping a part in the Catalogue now opens and checks it in Verify
+  (it used to open an empty Verify screen).
+
 ## 1.3.1 (build 6) - app icon and Google search button
 
 - **New app icon** made from `frontend_flutter/tool/branding/app_icon_source.png`

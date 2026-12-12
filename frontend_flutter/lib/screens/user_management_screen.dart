@@ -184,8 +184,7 @@ class _CreateUserSheetState extends State<_CreateUserSheet> {
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('NEW USER', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10.5,
-                letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600)),
+            Text('NEW USER', style: dcovLabel(t.silk)),
             const SizedBox(height: 14),
             TextField(controller: _username, autocorrect: false,
                 decoration: const InputDecoration(labelText: 'Username')),

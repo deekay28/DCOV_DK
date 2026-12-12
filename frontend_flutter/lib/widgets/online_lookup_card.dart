@@ -41,8 +41,7 @@ class OnlineLookupCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.travel_explore, size: 16, color: t.silk),
           const SizedBox(width: 6),
-          Expanded(child: Text('ORIGIN LOOKUP (FREE)', style: TextStyle(fontFamily: 'RobotoMono',
-              fontSize: 10, letterSpacing: 2, color: t.silk, fontWeight: FontWeight.w600))),
+          Expanded(child: Text('ORIGIN LOOKUP (FREE)', style: dcovLabel(t.silk))),
           if (r != null) Text(r.via == 'web' ? 'maker table + web' : 'maker table (offline)',
               style: TextStyle(fontSize: 11, color: t.ink2)),
         ]),
@@ -165,13 +164,12 @@ class _OnlineVerdictBannerState extends State<OnlineVerdictBanner>
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           decoration: BoxDecoration(color: fill,
               border: Border.all(color: fg, width: v.flash ? 3 : 1),
-              borderRadius: BorderRadius.circular(3)),
+              borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               if (v.flash) Padding(padding: const EdgeInsets.only(right: 8),
                   child: Icon(Icons.warning_rounded, color: text, size: 22)),
-              Text('ONLINE VERDICT', style: TextStyle(color: text, fontFamily: 'RobotoMono',
-                  fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w600)),
+              Text('ONLINE VERDICT', style: dcovLabel(text)),
             ]),
             const SizedBox(height: 6),
             Text(v.headline, style: TextStyle(color: text, fontSize: 22,
@@ -299,8 +297,7 @@ class PhotoCheckCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('PHOTO CHECK - ${lines.length} MARKING${lines.length == 1 ? '' : 'S'}',
-            style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10, letterSpacing: 2,
-                color: t.silk, fontWeight: FontWeight.w600)),
+            style: dcovLabel(t.silk)),
         const SizedBox(height: 8),
         if (busy) const Padding(padding: EdgeInsets.only(bottom: 8), child: Row(children: [
           SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),

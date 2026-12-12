@@ -162,7 +162,7 @@ class _ReportCardState extends State<_ReportCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(border: Border.all(color: t.silk),
-                    borderRadius: BorderRadius.circular(2)),
+                    borderRadius: BorderRadius.circular(12)),
                 child: Text('ADMIN', style: TextStyle(fontSize: 9, color: t.silk,
                     fontFamily: 'RobotoMono', letterSpacing: 1)),
               ),
@@ -199,8 +199,7 @@ class _ReportCardState extends State<_ReportCard> {
           padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('DATE RANGE', style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10.5,
-                  letterSpacing: 2, color: context.tokens.silk, fontWeight: FontWeight.w600)),
+              Text('DATE RANGE', style: dcovLabel(context.tokens.silk)),
               const SizedBox(height: 14),
               for (final opt in const [[7, 'Last 7 days'], [30, 'Last 30 days'],
                                         [90, 'Last 90 days'], [365, 'Last year']])

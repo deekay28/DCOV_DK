@@ -87,7 +87,8 @@ class AppState extends ChangeNotifier {
   bool booting = true;
   Timer? _healthTimer;
   bool _syncing = false;
-  String themeMode = 'dark';
+  String themeMode = 'system';
+  bool presentationMode = false;
   final List<HistoryEntry> history = [];
   String? lastError;
   final List<AppNotification> notifications = [];
@@ -174,6 +175,7 @@ class AppState extends ChangeNotifier {
   AppState(this.store) {
     api = DcovApiClient(baseUrl: store.baseUrl);
     themeMode = store.themeMode;
+    presentationMode = store.presentationMode;
   }
 
   /// Signed in = holding a session that can still be renewed. An expired
@@ -625,6 +627,13 @@ class AppState extends ChangeNotifier {
   Future<void> setThemeMode(String mode) async {
     themeMode = mode;
     await store.setThemeMode(mode);
+    notifyListeners();
+  }
+
+  /// Presentation mode: larger text for demos on a TV, projector or laptop.
+  Future<void> setPresentationMode(bool on) async {
+    presentationMode = on;
+    await store.setPresentationMode(on);
     notifyListeners();
   }
 

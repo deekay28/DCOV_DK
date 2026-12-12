@@ -34,7 +34,17 @@ class DcovApp extends StatelessWidget {
         // pushing/popping screens) in the activity listener and, when
         // locked, the lock overlay. See AppState's screen-lock section for
         // why this is a local PIN check rather than a server round trip.
-        builder: (context, child) => _ActivityGate(app: app, child: child!),
+        builder: (context, child) {
+          final gated = _ActivityGate(app: app, child: child!);
+          if (!app.presentationMode) return gated;
+          // Presentation mode: everything 25% larger so an audience can read
+          // it on a TV or projector.
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(textScaler: TextScaler.linear(
+                (mq.textScaler.scale(16) / 16 * 1.25).clamp(1.0, 2.0))),
+            child: gated);
+        },
         home: app.booting
             ? const _SplashScreen()
             : HomeShell(app: app),

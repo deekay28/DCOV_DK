@@ -155,7 +155,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 child: Container(padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                       border: Border.all(color: DcovColors.forBanner('RED', Theme.of(context).brightness)),
-                      borderRadius: BorderRadius.circular(3)),
+                      borderRadius: BorderRadius.circular(12)),
                   child: Text(_error!, style: TextStyle(fontSize: 12.5,
                       color: DcovColors.forBanner('RED', Theme.of(context).brightness))))),
             FilledButton.icon(onPressed: _pickAndStage,
@@ -191,7 +191,7 @@ class _ImportScreenState extends State<ImportScreen> {
           decoration: BoxDecoration(
             color: DcovColors.forBanner('RED', Theme.of(context).brightness).withValues(alpha: 0.12),
             border: Border.all(color: DcovColors.forBanner('RED', Theme.of(context).brightness), width: 1.5),
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -351,7 +351,7 @@ class _ImportScreenState extends State<ImportScreen> {
         : DcovColors.forBanner(banner, Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(border: Border.all(color: color), borderRadius: BorderRadius.circular(3)),
+      decoration: BoxDecoration(border: Border.all(color: color), borderRadius: BorderRadius.circular(12)),
       child: Text('$count $label', style: TextStyle(fontSize: 11, fontFamily: 'RobotoMono', color: color)),
     );
   }
@@ -545,7 +545,7 @@ class _ImportHistoryScreenState extends State<ImportHistoryScreen> {
 
   Widget _tag(DcovTokens t, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(border: Border.all(color: t.rule), borderRadius: BorderRadius.circular(2)),
+        decoration: BoxDecoration(border: Border.all(color: t.rule), borderRadius: BorderRadius.circular(12)),
         child: Text(text, style: TextStyle(fontSize: 10.5, fontFamily: 'RobotoMono', color: t.ink2)),
       );
 }

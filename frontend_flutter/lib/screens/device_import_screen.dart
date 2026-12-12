@@ -176,7 +176,7 @@ class _DeviceImportScreenState extends State<DeviceImportScreen> {
   Widget _box(BuildContext context, String text, Color c) => Container(
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(3)),
+        decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(12)),
         child: Text(text, style: TextStyle(color: c, fontSize: 13)),
       );
 
