@@ -1,0 +1,390 @@
+{
+ "version": 1,
+ "types": [
+  {
+   "id": "flight_controller",
+   "name": "Flight controller (autopilot)",
+   "where": "Centre of the frame; ports labelled TELEM, GPS, CAN, MAIN OUT / AUX OUT.",
+   "risk": "high",
+   "risk_note": "Most hobby and many professional flight controllers are made in China (Holybro, CUAV, Matek, SpeedyBee, DJI...). Pixhawk-standard boards are often Chinese-made even when the design is open-source.",
+   "look_for": [
+    "Brand and model on the case or PCB",
+    "Sticker or label underneath",
+    "Processor marking inside (STM32 = ST, Europe; GD32/AT32/CH32 = Chinese)",
+    "Firmware name shown in the ground station"
+   ],
+   "search": "flight controller autopilot"
+  },
+  {
+   "id": "gnss",
+   "name": "GPS / GNSS module and compass",
+   "where": "On a mast or the top plate; round or square puck with a cable.",
+   "risk": "high",
+   "risk_note": "Modules are mostly assembled in China. The receiver chip inside matters: u-blox (Switzerland) or Unicore / Allystar / Techtotop (China).",
+   "look_for": [
+    "Brand on top (e.g. Here, Holybro, Beitian)",
+    "Label underneath",
+    "Receiver chip marking (u-blox NEO/ZED, Unicore UM98x)"
+   ],
+   "search": "GPS GNSS module drone"
+  },
+  {
+   "id": "motor",
+   "name": "Brushless motor",
+   "where": "At the end of each arm, under the propeller.",
+   "risk": "very_high",
+   "risk_note": "The large majority of drone motors on the market are made in China (T-Motor, SunnySky, MAD, iFlight, EMAX, BrotherHobby, Hobbywing...). Treat an unmarked motor as doubtful.",
+   "look_for": [
+    "Brand and size code on the bell (e.g. 2207, 4114, 6215)",
+    "Sticker on the side",
+    "KV rating",
+    "Laser engraving under the base"
+   ],
+   "search": "brushless drone motor"
+  },
+  {
+   "id": "esc",
+   "name": "ESC / motor controller",
+   "where": "On each arm next to the motor, or one 4-in-1 board in the stack.",
+   "risk": "very_high",
+   "risk_note": "ESCs are overwhelmingly Chinese-made (Hobbywing, T-Motor, iFlight, SpeedyBee, Holybro...). Integrated arm sets (motor + ESC + prop) are usually Hobbywing X-series or T-Motor.",
+   "look_for": [
+    "Brand on the heat sink or shrink wrap",
+    "Model / current rating (e.g. 40A, 80A)",
+    "MCU marking (AT32, GD32 = Chinese)"
+   ],
+   "search": "drone ESC electronic speed controller"
+  },
+  {
+   "id": "propeller",
+   "name": "Propeller",
+   "where": "On top of each motor.",
+   "risk": "very_high",
+   "risk_note": "Most propellers are made in China (T-Motor, Gemfan, HQProp, Xoar, DJI...). Known non-Chinese: APC (USA), Mejzlik (Czech Republic), KDE Direct (USA).",
+   "look_for": [
+    "Size code moulded near the hub (e.g. 1555, 43x14)",
+    "Brand logo on the blade",
+    "Arrow / CW-CCW marks"
+   ],
+   "search": "drone propeller folding"
+  },
+  {
+   "id": "battery",
+   "name": "Battery pack",
+   "where": "In the battery bay; LiPo or Li-ion pack with a balance lead.",
+   "risk": "very_high",
+   "risk_note": "Most drone battery packs and many cells come from China (Tattu, Grepow, Gens Ace, DJI, Herewin...). Non-Chinese cells: Molicel (Taiwan), Samsung SDI and LG (Korea), Panasonic / Murata (Japan), Amprius (USA).",
+   "look_for": [
+    "Brand and capacity label",
+    "Cell type if visible (21700, 18650, pouch)",
+    "Country line on the label"
+   ],
+   "search": "drone LiPo battery pack"
+  },
+  {
+   "id": "power_module",
+   "name": "Power module / PDB / BEC",
+   "where": "Between the battery and the flight controller.",
+   "risk": "high",
+   "risk_note": "Usually supplied with the flight controller and made by the same (often Chinese) company.",
+   "look_for": [
+    "Brand on the PCB",
+    "Current sensor rating",
+    "Connector labels"
+   ],
+   "search": "drone power module PDB"
+  },
+  {
+   "id": "rc_transmitter",
+   "name": "Remote controller / ground control station",
+   "where": "Held by the operator; sticks, screen, antennas.",
+   "risk": "very_high",
+   "risk_note": "Most drone remote controllers are Chinese (SIYI, Skydroid, RadioMaster, FrSky, DJI, Herelink...). Units sold under another brand, including with a 'Made in India' label, are often re-badged Chinese controllers: open and check the internal boards.",
+   "look_for": [
+    "Label on the back (model, FCC ID, CMIIT ID)",
+    "Frequency bands",
+    "Look-alike of a known Chinese model",
+    "Boards and radio module inside"
+   ],
+   "search": "drone remote controller ground station handheld"
+  },
+  {
+   "id": "rc_receiver",
+   "name": "RC receiver",
+   "where": "Small board with one or two antennas, wired to the flight controller.",
+   "risk": "very_high",
+   "risk_note": "Mostly Chinese (FrSky, RadioMaster, FlySky, Happymodel, BetaFPV, SIYI, TBS).",
+   "look_for": [
+    "Brand / protocol (ELRS, Crossfire, SBUS)",
+    "Chip under heat-shrink"
+   ],
+   "search": "drone RC receiver"
+  },
+  {
+   "id": "telemetry",
+   "name": "Telemetry / data link radio",
+   "where": "Small radio with an antenna, connected to a TELEM port.",
+   "risk": "high",
+   "risk_note": "Many links are Chinese (SIYI, Holybro, Herelink). Non-Chinese options include RFD900 (Australia), Microhard (Canada), Doodle Labs, Silvus (USA).",
+   "look_for": [
+    "Brand and model",
+    "FCC ID / CMIIT ID",
+    "Frequency"
+   ],
+   "search": "drone telemetry radio data link"
+  },
+  {
+   "id": "video_tx",
+   "name": "Video transmitter / digital video link",
+   "where": "Near the camera; heat sink and antenna(s).",
+   "risk": "very_high",
+   "risk_note": "FPV and long-range video links are overwhelmingly Chinese (DJI O3, Walksnail, SIYI HM30, TBS, Foxeer, RunCam). HDZero (USA) is an exception.",
+   "look_for": [
+    "Brand on the case",
+    "FCC ID / CMIIT ID",
+    "Frequency (5.8 GHz typical)"
+   ],
+   "search": "drone video transmitter VTX"
+  },
+  {
+   "id": "camera",
+   "name": "Camera (FPV or payload)",
+   "where": "Front of the drone or in the payload bay.",
+   "risk": "high",
+   "risk_note": "FPV cameras are mostly Chinese (Caddx, RunCam, Foxeer, DJI). Sensors inside are often Sony (Japan).",
+   "look_for": [
+    "Brand and model",
+    "Lens markings",
+    "Sensor marking if visible"
+   ],
+   "search": "drone camera FPV"
+  },
+  {
+   "id": "gimbal",
+   "name": "Gimbal camera (EO / IR)",
+   "where": "Hanging under the drone; 2 or 3 motorised axes.",
+   "risk": "very_high",
+   "risk_note": "Commercial drone gimbals are mostly Chinese (SIYI, Topotek, ViewPro, Skydroid, DJI). Non-Chinese: NextVision (Israel), Trillium (USA), Gremsy (Vietnam).",
+   "look_for": [
+    "Brand on the housing",
+    "Label on the mounting plate",
+    "Thermal core maker",
+    "Look-alike of a known Chinese gimbal"
+   ],
+   "search": "drone gimbal camera EO IR zoom thermal"
+  },
+  {
+   "id": "thermal",
+   "name": "Thermal imaging core",
+   "where": "Inside a gimbal or camera; second (smaller) lens.",
+   "risk": "very_high",
+   "risk_note": "Most low-cost thermal cores are Chinese (InfiRay / iRay, Guide Sensmart, HIKMICRO). Non-Chinese: Teledyne FLIR (USA), Workswell (Czech Republic).",
+   "look_for": [
+    "Core label (Tiny, Boson, Lepton...)",
+    "Resolution (256, 384, 640)"
+   ],
+   "search": "thermal camera core drone"
+  },
+  {
+   "id": "companion",
+   "name": "Companion / mission computer",
+   "where": "Boxed board with a fan, often with USB / Ethernet ports.",
+   "risk": "medium",
+   "risk_note": "Jetson modules are NVIDIA (USA) and Raspberry Pi is UK-designed, but carrier boards, cases and cooling are often Chinese.",
+   "look_for": [
+    "Module name (Jetson Orin, Raspberry Pi, RK3588 = Rockchip, China)",
+    "Carrier board brand"
+   ],
+   "search": "drone companion computer"
+  },
+  {
+   "id": "antenna",
+   "name": "Antennas",
+   "where": "On the drone, the controller and the ground station.",
+   "risk": "high",
+   "risk_note": "Mostly Chinese-made (Foxeer, TrueRC is Canadian, Lumenier, generic).",
+   "look_for": [
+    "Brand on the sleeve",
+    "Connector and frequency"
+   ],
+   "search": "drone antenna"
+  },
+  {
+   "id": "frame",
+   "name": "Frame, arms and carbon parts",
+   "where": "The structure: plates, arms, landing gear.",
+   "risk": "very_high",
+   "risk_note": "Carbon frames and arms are mostly cut in China, even for non-Chinese brands.",
+   "look_for": [
+    "Brand engraving on plates",
+    "Arm clamps and folding joints",
+    "Supplier documents"
+   ],
+   "search": "drone frame carbon arm"
+  },
+  {
+   "id": "servo",
+   "name": "Servo",
+   "where": "Control surfaces of fixed-wing / VTOL drones; payload releases.",
+   "risk": "high",
+   "risk_note": "Many servos are Chinese (Feetech, KST, Emax). Non-Chinese: Futaba (Japan), Hitec (Korea), Savox (Taiwan).",
+   "look_for": [
+    "Brand and model on the case",
+    "Torque rating"
+   ],
+   "search": "drone servo"
+  },
+  {
+   "id": "rangefinder",
+   "name": "Rangefinder / lidar / optical flow",
+   "where": "Pointing down under the drone.",
+   "risk": "high",
+   "risk_note": "Common lidars are Chinese (Benewake TFmini / TF02). Non-Chinese: LightWare (South Africa), Garmin LIDAR-Lite (USA).",
+   "look_for": [
+    "Brand and model label",
+    "Interface (UART / I2C)"
+   ],
+   "search": "drone lidar rangefinder"
+  },
+  {
+   "id": "charger",
+   "name": "Charger / power supply",
+   "where": "Ground equipment for the batteries.",
+   "risk": "very_high",
+   "risk_note": "Mostly Chinese (ISDT, ToolkitRC, SkyRC, Hota, DJI).",
+   "look_for": [
+    "Brand and model",
+    "Input / output rating label"
+   ],
+   "search": "drone battery charger"
+  },
+  {
+   "id": "payload",
+   "name": "Payload release / winch / parachute",
+   "where": "Under the drone or on the frame.",
+   "risk": "medium",
+   "risk_note": "Origin varies; many generic units are Chinese.",
+   "look_for": [
+    "Brand and model",
+    "Servo or motor inside"
+   ],
+   "search": "drone payload release winch"
+  },
+  {
+   "id": "case",
+   "name": "Transport case and accessories",
+   "where": "Hard case, foam, cables, adapters.",
+   "risk": "high",
+   "risk_note": "Cases, foam inserts, cables and adapters are usually Chinese-made. Low security risk but count for 'no Chinese component' rules.",
+   "look_for": [
+    "Label inside the lid",
+    "Brand on chargers and adapters"
+   ],
+   "search": "drone hard case"
+  },
+  {
+   "id": "other",
+   "name": "Not sure / other part",
+   "where": "Any other part.",
+   "risk": "high",
+   "risk_note": "If the part cannot be identified, treat its origin as doubtful until checked.",
+   "look_for": [
+    "Any brand, model, serial or country text",
+    "Labels underneath",
+    "Documents from the supplier"
+   ],
+   "search": "drone component"
+  }
+ ],
+ "classes": [
+  {
+   "id": "fpv",
+   "name": "FPV / strike drone",
+   "description": "Small, fast drones flown with goggles, including one-way (kamikaze) strike drones.",
+   "parts": [
+    "frame",
+    "motor",
+    "esc",
+    "propeller",
+    "flight_controller",
+    "rc_receiver",
+    "video_tx",
+    "camera",
+    "antenna",
+    "battery",
+    "rc_transmitter",
+    "gnss",
+    "charger"
+   ]
+  },
+  {
+   "id": "surveillance",
+   "name": "Surveillance multirotor",
+   "description": "Quad / hexacopters carrying a day-night camera for observation.",
+   "parts": [
+    "frame",
+    "motor",
+    "esc",
+    "propeller",
+    "flight_controller",
+    "gnss",
+    "power_module",
+    "telemetry",
+    "video_tx",
+    "gimbal",
+    "thermal",
+    "rc_transmitter",
+    "battery",
+    "companion",
+    "rangefinder",
+    "antenna",
+    "charger",
+    "case"
+   ]
+  },
+  {
+   "id": "logistics",
+   "name": "Logistics / heavy-lift drone",
+   "description": "Large multirotors that carry loads: larger motors, ESCs and batteries, a release or winch.",
+   "parts": [
+    "frame",
+    "motor",
+    "esc",
+    "propeller",
+    "flight_controller",
+    "gnss",
+    "power_module",
+    "telemetry",
+    "rc_transmitter",
+    "battery",
+    "payload",
+    "rangefinder",
+    "camera",
+    "charger",
+    "case"
+   ]
+  },
+  {
+   "id": "fixed_wing",
+   "name": "Fixed-wing / VTOL drone",
+   "description": "Aircraft with wings (some with lift motors for vertical take-off) for long range.",
+   "parts": [
+    "frame",
+    "motor",
+    "esc",
+    "propeller",
+    "servo",
+    "flight_controller",
+    "gnss",
+    "telemetry",
+    "video_tx",
+    "gimbal",
+    "rc_transmitter",
+    "battery",
+    "companion",
+    "antenna",
+    "case"
+   ]
+  }
+ ]
+}

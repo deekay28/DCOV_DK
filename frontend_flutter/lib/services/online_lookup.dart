@@ -416,6 +416,9 @@ class FreeOriginLookup {
     return out;
   }
 
+  /// Keyless DuckDuckGo text search (the query text only is sent).
+  Future<List<WebHit>> webSearch(String query) => _search(query);
+
   Future<List<WebHit>> _search(String query) async {
     final http.Response r;
     try {

@@ -1,7 +1,7 @@
 name: dcov_field
 description: DCOV - Drone Component Origin Verification, field client.
 publish_to: "none"
-version: 1.5.1+9
+version: 1.6.0+10
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -89,5 +89,7 @@ flutter:
     - assets/data/components_seed.json
     - assets/data/policy.json
     - assets/data/maker_origin.json
+    - assets/data/component_brands.json
+    - assets/data/drone_components.json
     - assets/branding/app_logo.png
     - assets/branding/app_logo_alt.png

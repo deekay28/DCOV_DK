@@ -375,8 +375,10 @@ class TableReport {
   final List<(String, String, String?)> stats;
   final List<ReportTable> tables;
   final (String, String, String)? verdict; // banner, headline, sub
+  /// Optional photo of the item (JPEG/PNG bytes), shown under the verdict.
+  final Uint8List? photo;
   const TableReport({required this.title, this.summary = const [], this.details = const [],
-      this.stats = const [], this.tables = const [], this.verdict});
+      this.stats = const [], this.tables = const [], this.verdict, this.photo});
 }
 
 String _resultBanner(String v) => switch (v) {
@@ -400,6 +402,13 @@ Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVari
       pw.SizedBox(height: 12),
       if (r.verdict != null) ...[
         _verdictBox(r.verdict!.$1, r.verdict!.$2, r.verdict!.$3),
+        pw.SizedBox(height: 10),
+      ],
+      if (r.photo != null) ...[
+        pw.Center(child: pw.Container(
+          height: 190,
+          decoration: pw.BoxDecoration(border: pw.Border.all(color: _rule, width: 0.5)),
+          child: pw.Image(pw.MemoryImage(r.photo!), fit: pw.BoxFit.contain))),
         pw.SizedBox(height: 10),
       ],
       for (final line in r.summary)

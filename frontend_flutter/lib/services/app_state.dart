@@ -11,6 +11,7 @@ import 'local_accounts.dart';
 import 'local_store.dart';
 import 'marking.dart';
 import 'matching.dart';
+import 'component_photo_check.dart';
 import 'online_lookup.dart';
 import '../widgets/app_logo.dart';
 import 'app_icon.dart';
@@ -252,6 +253,10 @@ class AppState extends ChangeNotifier {
     await _loadAppLockState();
     _armInactivityTimer();
     makerKb.makers.addAll((await MakerKb.loadAsset()).makers);
+    final ck = await ComponentKb.loadAsset();
+    componentKb.types.addAll(ck.types);
+    componentKb.classes.addAll(ck.classes);
+    componentKb.brands.addAll(ck.brands);
 
     try {
       Connectivity().onConnectivityChanged.listen((results) {
@@ -819,6 +824,45 @@ class AppState extends ChangeNotifier {
   // services/online_lookup.dart.
   final MakerKb makerKb = MakerKb([]); // growable: filled in boot()
   late final FreeOriginLookup freeLookup = FreeOriginLookup(makerKb);
+
+  /// Drone part types and module brands (whole-component photo check).
+  final ComponentKb componentKb = ComponentKb([], [], []); // filled in boot()
+
+  /// Catalogue result for one marking ('chinese', 'non_chinese', ...).
+  String catalogueResult(String marking) => quickCheck(marking).$2.result;
+
+  /// Analyse the text read off a whole component (flight controller, motor,
+  /// remote...). No side effects.
+  ComponentAnalysis analyseComponentText(String text, {String? typeId,
+      ImageSearchFinding imageFinding = ImageSearchFinding.none, String imageNote = '',
+      List<LabelFinding> extra = const []}) =>
+      analyseComponent(text, kb: componentKb, makers: makerKb, typeId: typeId,
+          catalogueCheck: catalogueResult, imageFinding: imageFinding,
+          imageFindingNote: imageNote, extraFindings: extra);
+
+  /// Saves a component photo check to History (and the active inspection).
+  Future<HistoryEntry> recordComponentCheck(ComponentAnalysis a) async {
+    recordActivity();
+    final v = a.verdict;
+    final entry = HistoryEntry(
+      at: DateTime.now(), raw: a.label, normalized: normalizePart(a.label),
+      result: v.result == 'chinese' ? 'chinese' : 'unknown_origin',
+      method: 'component_photo', score: 0,
+      componentName: '${a.type?.name ?? 'Component'} - ${v.headline}',
+      mode: 'component_photo', status: ScanStatus.localOnly, banner: v.banner,
+      operator: currentOperator, inspectionId: activeInspectionId ?? '',
+      clientUuid: _uuid.v4(),
+    );
+    history.insert(0, entry);
+    if (history.length > 2000) history.removeRange(2000, history.length);
+    await store.saveHistory(history);
+    if (v.result == 'chinese') {
+      pushNotification(level: 'error', title: 'Chinese origin found',
+          body: '${a.label}: ${v.detail}', route: 'history');
+    }
+    notifyListeners();
+    return entry;
+  }
 
   bool get onlineAutoSearch => store.onlineAutoSearch;
 

@@ -1,3 +1,5 @@
+import 'component_check_screen.dart';
+import 'components_guide_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -38,8 +40,10 @@ class HomeScreen extends StatelessWidget {
     final quick = [
       _QuickAction(Icons.qr_code_scanner_rounded, 'Scan code', 'Barcode or QR label',
           () => onStart(VerifyStart.scan)),
-      _QuickAction(Icons.photo_camera_rounded, 'Photograph', 'Chip or whole PCB',
+      _QuickAction(Icons.photo_camera_rounded, 'Photograph chip', 'Chip or whole PCB',
           () => onStart(VerifyStart.photo)),
+      _QuickAction(Icons.add_a_photo_rounded, 'Photograph part', 'Motor, GPS, remote, gimbal...',
+          () => startComponentPhotoCheck(context, app)),
       _QuickAction(Icons.keyboard_rounded, 'Type marking', 'As etched on the part',
           () => onStart(VerifyStart.type)),
     ];
@@ -47,6 +51,8 @@ class HomeScreen extends StatelessWidget {
     void openBom() => _push(context, BomScreen(app: app, onOpen: onOpen));
     final tools = [
       _Tool(Icons.flight_rounded, 'Drone BOM', openBom),
+      _Tool(Icons.menu_book_rounded, 'Parts guide',
+          () => _push(context, ComponentsGuideScreen(app: app))),
       _Tool(Icons.manage_search_rounded, 'Catalogue', () => onTab(2)),
       _Tool(Icons.history_rounded, 'History', () => onTab(3)),
       _Tool(Icons.insights_rounded, 'Insights', () => onTab(4)),
@@ -70,7 +76,7 @@ class HomeScreen extends StatelessWidget {
       _SectionTitle('Start a check'),
       const SizedBox(height: 10),
       LayoutBuilder(builder: (context, c) {
-        final cols = c.maxWidth >= 520 ? 3 : 1;
+        final cols = c.maxWidth >= 520 ? quick.length : 1;
         if (cols == 1) {
           return Column(children: [
             for (final q in quick) Padding(padding: const EdgeInsets.only(bottom: 10),

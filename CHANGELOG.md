@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.6.0 (build 10) - Photo check for whole drone parts
+
+- **Gallery is back**: every photo button asks "Take a photo" or "Choose from
+  gallery", so pictures already on the phone can be checked.
+- **Photograph whole part** (Home and Verify): flight controllers, GPS,
+  motors, ESCs, propellers, batteries, remotes, gimbals, thermal cameras,
+  radios and more - not only chips. Text on the part is read on the phone and
+  checked for Chinese brands (96 drone-module brands with country of origin),
+  "Made in China", Chinese addresses, CMIIT ID and CCC marks, "Make in India"
+  labels (doubtful - often re-labelled imports), FCC IDs, and model numbers
+  against the catalogue and chip-maker table.
+- **Three outcomes, never green**: CHINESE ORIGIN COMPONENT FOUND; DOUBTFUL -
+  CHECK THOROUGHLY; NO CHINESE LINK FOUND - NOT A CLEARANCE.
+- **Search online**: free DuckDuckGo text search (words only, no photo) for
+  Chinese makers and "made in China" in the results; Google Images and
+  DuckDuckGo Images links.
+- **Image search with the photo** for unmarked parts: Google Lens (share or
+  open), Bing Visual Search, Yandex Images - only after a warning that the
+  photo leaves the phone. The inspector records what the search showed and
+  the verdict updates.
+- **Drone parts guide**: parts of FPV / strike, surveillance, logistics and
+  fixed-wing / VTOL drones, China risk of each, what to look for, and known
+  makers to compare look-alikes.
+- Component checks go to History and the active inspection, and export as a
+  PDF with the photo.
+
 ## 1.5.1 (build 9) - Analytics, Inspections and Reports without a server
 
 - **Analytics, Inspections and Reports now work with no sign-in and no

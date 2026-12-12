@@ -1,11 +1,10 @@
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PlatformException;
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:vibration/vibration.dart';
+import 'component_check_screen.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
 import '../services/marking.dart';
@@ -14,6 +13,7 @@ import '../services/ocr_ranking.dart';
 import '../services/ocr_service.dart';
 import '../services/online_lookup.dart';
 import '../l10n/strings.dart';
+import '../widgets/photo_source.dart';
 import '../services/pdf_reports.dart';
 import '../widgets/report_meta_dialog.dart';
 import '../theme/dcov_theme.dart';
@@ -234,46 +234,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 
   Future<void> _photographChip() async {
-    final picker = ImagePicker();
-    XFile? file;
-    final cameraAvailable = kIsWeb || defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-    try {
-      file = cameraAvailable
-          ? await picker.pickImage(source: ImageSource.camera, maxWidth: 2400,
-              imageQuality: 92, preferredCameraDevice: CameraDevice.rear)
-          : await picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 92);
-    } on PlatformException catch (e) {
-      if (!mounted) return;
-      final denied = e.code.contains('access_denied') || e.code.contains('permission');
-      final choice = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-        title: Text(denied ? 'Camera permission needed' : 'Camera unavailable'),
-        content: Text(denied
-            ? 'Trishakti Kavach needs the camera to photograph chip markings. Allow it in your '
-              'phone\'s Settings > Apps > Trishakti Kavach > Permissions > Camera, then try again. '
-              'You can also pick an existing photo or type the marking.'
-            : 'The camera could not be opened (${e.message ?? e.code}). You can pick an '
-              'existing photo instead, or type the marking.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('CANCEL')),
-          TextButton(onPressed: () => Navigator.pop(ctx, 'gallery'),
-              child: const Text('PICK A PHOTO')),
-        ],
-      ));
-      if (choice != 'gallery') return;
-      try {
-        file = await picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 92);
-      } catch (_) {
-        return;
-      }
-    } catch (_) {
-      // Desktop builds without a camera delegate: choose an image file.
-      try {
-        file = await picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 92);
-      } catch (_) {
-        return;
-      }
-    }
+    final file = await pickPhoto(context, title: 'Photograph a chip or PCB');
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (!mounted) return;
@@ -312,6 +273,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
           controller: _controller, extraLines: _extraLines, focus: _focus, busy: _busy,
           onVerify: _verifyTyped,
           onScan: _scanCode, onPhoto: _photographChip,
+          onPart: () => startComponentPhotoCheck(context, widget.app),
           catalogCount: widget.app.catalog.count,
         ),
         // Wrapped in its own AnimatedBuilder rather than the whole screen -
@@ -475,11 +437,11 @@ class _EntryCard extends StatelessWidget {
   final TextEditingController extraLines;
   final FocusNode focus;
   final bool busy;
-  final VoidCallback onVerify, onScan, onPhoto;
+  final VoidCallback onVerify, onScan, onPhoto, onPart;
   final int catalogCount;
   const _EntryCard({required this.controller, required this.extraLines, required this.focus,
       required this.busy,
-      required this.onVerify, required this.onScan, required this.onPhoto, required this.catalogCount});
+      required this.onVerify, required this.onScan, required this.onPhoto, required this.onPart, required this.catalogCount});
 
   @override
   Widget build(BuildContext context) {
@@ -550,6 +512,10 @@ class _EntryCard extends StatelessWidget {
           Expanded(child: _ActionTile(icon: Icons.photo_camera_rounded, label: context.tr('PHOTOGRAPH CHIP'),
               caption: context.tr('Read markings (OCR)'), onTap: onPhoto)),
         ]),
+        const SizedBox(height: 10),
+        _ActionTile(icon: Icons.add_a_photo_rounded, label: context.tr('PHOTOGRAPH WHOLE PART'),
+            caption: context.tr('Motor, GPS, flight controller, remote, gimbal, propeller...'),
+            onTap: onPart),
         const SizedBox(height: 12),
         Row(children: [
           Icon(Icons.storage_rounded, size: 15, color: t.silk),
