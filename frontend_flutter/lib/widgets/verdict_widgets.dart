@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/matching.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
 
 const Map<String, String> kBannerSub = {
@@ -75,14 +76,14 @@ class VerdictBanner extends StatelessWidget {
             child: Icon(verdictIcon(verdict.banner), color: fg, size: 30)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('VERDICT', style: dcovLabel(fg.withValues(alpha: 0.85))),
+            Text(context.tr('VERDICT'), style: dcovLabel(fg.withValues(alpha: 0.85))),
             const SizedBox(height: 4),
-            Text(verdict.headline, style: TextStyle(color: fg, fontSize: 23, fontWeight: FontWeight.w900,
+            Text(context.tr(verdict.headline), style: TextStyle(color: fg, fontSize: 23, fontWeight: FontWeight.w900,
                 letterSpacing: -0.2, height: 1.15)),
           ])),
         ]),
         const SizedBox(height: 12),
-        Text(bannerSubFor(verdict), style: TextStyle(color: fg, fontSize: 14, height: 1.45)),
+        Text(context.tr(bannerSubFor(verdict)), style: TextStyle(color: fg, fontSize: 14, height: 1.45)),
         if (verdict.escalate || verdict.action.isNotEmpty) ...[
           const SizedBox(height: 12),
           Container(

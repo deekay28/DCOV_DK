@@ -13,6 +13,9 @@ import '../services/matching.dart';
 import '../services/ocr_ranking.dart';
 import '../services/ocr_service.dart';
 import '../services/online_lookup.dart';
+import '../l10n/strings.dart';
+import '../services/pdf_reports.dart';
+import '../widgets/report_meta_dialog.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/online_lookup_card.dart';
 import '../widgets/verdict_widgets.dart';
@@ -246,8 +249,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
       final choice = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
         title: Text(denied ? 'Camera permission needed' : 'Camera unavailable'),
         content: Text(denied
-            ? 'DCOV needs the camera to photograph chip markings. Allow it in your '
-              'phone\'s Settings > Apps > DCOV > Permissions > Camera, then try again. '
+            ? 'Trishakti Kavach needs the camera to photograph chip markings. Allow it in your '
+              'phone\'s Settings > Apps > Trishakti Kavach > Permissions > Camera, then try again. '
               'You can also pick an existing photo or type the marking.'
             : 'The camera could not be opened (${e.message ?? e.code}). You can pick an '
               'existing photo instead, or type the marking.'),
@@ -355,7 +358,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
         Card(child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('DEMO MARKINGS \u2014 TAP TO TRY', style: dcovLabel(t.silk)),
+            Text(context.tr('DEMO MARKINGS \u2014 TAP TO TRY'), style: dcovLabel(t.silk)),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: samples.map((s) => OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40),
@@ -382,6 +385,12 @@ class _VerifyScreenState extends State<VerifyScreen> {
           _StatusStrip(outcome: _outcome!),
           const SizedBox(height: 8),
           VerdictBanner(verdict: _outcome!.verdict),
+          const SizedBox(height: 10),
+          Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: _exportPdf,
+              icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+              label: Text(context.tr('PDF REPORT')))),
           if (_online != null || _onlineBusy || _onlineError != null ||
               const {'not_found', 'unknown_origin'}.contains(_outcome!.verdict.result)) ...[
             const SizedBox(height: 14),
@@ -404,6 +413,30 @@ class _VerifyScreenState extends State<VerifyScreen> {
         ],
       ]),
     );
+  }
+
+  Future<void> _exportPdf() async {
+    final o = _outcome;
+    if (o == null) return;
+    final app = widget.app;
+    final meta = await askReportMeta(context, app, subjectLabel: 'Drone / item ID');
+    if (meta == null) return;
+    final v = o.verdict;
+    final c = o.match.component;
+    String f(String k) => c?[k]?.toString() ?? '';
+    final rec = CheckRecord(
+      marking: o.entry.raw, banner: v.banner, headline: v.headline,
+      explanation: bannerSubFor(v), action: v.escalate ? 'Escalate. ${v.escalationNote}' : v.action,
+      component: f('component_name'), manufacturer: f('manufacturer'),
+      country: f('country_of_origin'), subsystem: f('drone_subsystem'),
+      criticality: v.criticality.isNotEmpty ? v.criticality : f('criticality'),
+      method: o.match.method, score: o.match.score,
+      evidence: v.evidenceDetail.isNotEmpty ? v.evidenceDetail : v.originEvidence,
+      online: _online == null ? '' : '${_online!.verdict.headline}. ${_online!.summary}',
+      scanId: o.scanId, at: o.at,
+    );
+    final bytes = await buildCheckPdf(rec, meta, logoVariant: app.appIcon);
+    await sharePdf(bytes, 'TrishaktiKavach_check_${o.entry.raw}');
   }
 
   Widget _onlineCard() => OnlineLookupCard(
@@ -461,10 +494,10 @@ class _EntryCard extends StatelessWidget {
             child: const Icon(Icons.memory_rounded, color: Colors.white, size: 26)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Check a component', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(context.tr('Check a component'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text('Type the marking as etched, or scan / photograph it. '
-                 'Case, spaces and dashes are ignored.',
+            Text(context.tr('Type the marking as etched, or scan / photograph it. '
+                 'Case, spaces and dashes are ignored.'),
                 style: TextStyle(fontSize: 12.5, color: t.ink2, height: 1.35)),
           ])),
         ]),
@@ -494,7 +527,7 @@ class _EntryCard extends StatelessWidget {
               child: busy
                   ? const SizedBox(width: 18, height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('VERIFY')),
+                  : Text(context.tr('VERIFY'))),
         ]),
         const SizedBox(height: 8),
         TextField(
@@ -502,20 +535,20 @@ class _EntryCard extends StatelessWidget {
           minLines: 1, maxLines: 3,
           textCapitalization: TextCapitalization.characters,
           style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13, letterSpacing: 0.5),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            labelText: 'Other lines on the package (optional)',
+            labelText: context.tr('Other lines on the package (optional)'),
             hintText: 'e.g.  CHN 30 2B1',
-            helperText: 'Used to detect re-marked chips: country and site codes are cross-checked.',
+            helperText: context.tr('Used to detect re-marked chips: country and site codes are cross-checked.'),
           ),
         ),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _ActionTile(icon: Icons.qr_code_scanner_rounded, label: 'SCAN CODE',
-              caption: 'Barcode / QR label', onTap: onScan)),
+          Expanded(child: _ActionTile(icon: Icons.qr_code_scanner_rounded, label: context.tr('SCAN CODE'),
+              caption: context.tr('Barcode / QR label'), onTap: onScan)),
           const SizedBox(width: 10),
-          Expanded(child: _ActionTile(icon: Icons.photo_camera_rounded, label: 'PHOTOGRAPH CHIP',
-              caption: 'Read markings (OCR)', onTap: onPhoto)),
+          Expanded(child: _ActionTile(icon: Icons.photo_camera_rounded, label: context.tr('PHOTOGRAPH CHIP'),
+              caption: context.tr('Read markings (OCR)'), onTap: onPhoto)),
         ]),
         const SizedBox(height: 12),
         Row(children: [
@@ -713,7 +746,7 @@ class _CodeScannerPageState extends State<_CodeScannerPage> {
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Text(denied
-                    ? 'Allow camera access in Settings > Apps > DCOV > Permissions, then '
+                    ? 'Allow camera access in Settings > Apps > Trishakti Kavach > Permissions, then '
                       'come back. You can also type the code or use a USB/Bluetooth scanner.'
                     : 'The camera could not be started (${err.errorCode.name}). Close other '
                       'camera apps and try again, or type the code.',

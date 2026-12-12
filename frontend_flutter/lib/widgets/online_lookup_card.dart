@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 import '../services/matching.dart';
 import '../services/online_lookup.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
 import 'verdict_widgets.dart';
 
@@ -41,7 +42,7 @@ class OnlineLookupCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.travel_explore, size: 16, color: t.silk),
           const SizedBox(width: 6),
-          Expanded(child: Text('ORIGIN LOOKUP (FREE)', style: dcovLabel(t.silk))),
+          Expanded(child: Text(context.tr('ORIGIN LOOKUP (FREE)'), style: dcovLabel(t.silk))),
           if (r != null) Text(r.via == 'web' ? 'maker table + web' : 'maker table (offline)',
               style: TextStyle(fontSize: 11, color: t.ink2)),
         ]),
@@ -67,17 +68,17 @@ class OnlineLookupCard extends StatelessWidget {
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: onSearch,
                 icon: const Icon(Icons.travel_explore, size: 18),
-                label: Text(r == null ? 'SEARCH ONLINE' : 'SEARCH AGAIN')),
+                label: Text(context.tr(r == null ? 'SEARCH ONLINE' : 'SEARCH AGAIN'))),
             if (marking.trim().isNotEmpty) OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: () => _open(context, FreeOriginLookup.browserSearchUri(marking)),
                 icon: const Icon(Icons.open_in_browser, size: 18),
-                label: const Text('SEARCH IN BROWSER')),
+                label: Text(context.tr('SEARCH IN BROWSER'))),
             if (marking.trim().isNotEmpty) OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: () => _open(context, FreeOriginLookup.googleSearchUri(marking)),
                 icon: const Icon(Icons.search, size: 18),
-                label: const Text('SEARCH ON GOOGLE')),
+                label: Text(context.tr('SEARCH ON GOOGLE'))),
           ]),
         ],
         if (r != null && !busy) ...[
@@ -172,7 +173,7 @@ class _OnlineVerdictBannerState extends State<OnlineVerdictBanner>
               Text('ONLINE VERDICT', style: dcovLabel(text)),
             ]),
             const SizedBox(height: 6),
-            Text(v.headline, style: TextStyle(color: text, fontSize: 22,
+            Text(context.tr(v.headline), style: TextStyle(color: text, fontSize: 22,
                 fontWeight: FontWeight.w800, height: 1.15)),
             const SizedBox(height: 8),
             Text(v.detail, style: TextStyle(color: text, fontSize: 13, height: 1.4)),
@@ -315,7 +316,7 @@ class PhotoCheckCard extends StatelessWidget {
             Text(l.marking, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 14,
                 fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
-            Text(l.headline, style: TextStyle(fontSize: 12.5,
+            Text(context.tr(l.headline), style: TextStyle(fontSize: 12.5,
                 color: DcovColors.forBanner(l.banner, b), fontWeight: FontWeight.w700)),
             if (l.catalogue.result == 'not_found' && l.online != null)
               for (final c in l.online!.components) Text(

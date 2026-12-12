@@ -1,0 +1,375 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
+
+import '../models/models.dart';
+import 'bom_check.dart';
+
+/// Offline PDF reports made on the phone (no server): a single verification,
+/// a whole-drone BOM scorecard, and the device's check history. Each has the
+/// app logo, unit / inspector details, the verdicts and a signature block.
+
+const kAppName = 'Trishakti Kavach';
+const kAppTagline = 'Drone Component Origin Verification';
+
+class ReportMeta {
+  final String unit;
+  final String inspector;
+  final String subject; // drone / platform / lot identifier
+  final String remarks;
+  const ReportMeta({this.unit = '', this.inspector = '', this.subject = '', this.remarks = ''});
+}
+
+/// One verification, flattened for printing.
+class CheckRecord {
+  final String marking;
+  final String banner;
+  final String headline;
+  final String explanation;
+  final String action;
+  final String component;
+  final String manufacturer;
+  final String country;
+  final String subsystem;
+  final String criticality;
+  final String method;
+  final double score;
+  final String evidence;
+  final String online;
+  final String scanId;
+  final DateTime at;
+  const CheckRecord({required this.marking, required this.banner, required this.headline,
+      this.explanation = '', this.action = '', this.component = '', this.manufacturer = '',
+      this.country = '', this.subsystem = '', this.criticality = '', this.method = '',
+      this.score = 0, this.evidence = '', this.online = '', this.scanId = '', required this.at});
+}
+
+final _fmt = DateFormat('dd MMM yyyy, HH:mm');
+
+/// The built-in PDF fonts only cover Latin-1: map common symbols, drop the rest.
+String _s(String v) {
+  final t = v
+      .replaceAll('→', '->').replaceAll('←', '<-')
+      .replaceAll('—', '-').replaceAll('–', '-')
+      .replaceAll('‘', "'").replaceAll('’', "'")
+      .replaceAll('“', '"').replaceAll('”', '"')
+      .replaceAll('…', '...').replaceAll('·', '-')
+      .replaceAll('•', '-');
+  final b = StringBuffer();
+  for (final r in t.runes) {
+    b.writeCharCode(r < 256 ? r : 0x3F);
+  }
+  return b.toString().replaceAll(RegExp(r'\?{2,}'), '?');
+}
+
+PdfColor _bannerColor(String banner) => switch (banner) {
+      'RED' => PdfColor.fromInt(0xFFB32316),
+      'GREEN' => PdfColor.fromInt(0xFF136B3C),
+      'YELLOW' => PdfColor.fromInt(0xFF8A6400),
+      _ => PdfColor.fromInt(0xFF5E686E),
+    };
+
+PdfColor _bannerBg(String banner) => switch (banner) {
+      'RED' => PdfColor.fromInt(0xFFFBE4E1),
+      'GREEN' => PdfColor.fromInt(0xFFDFF0E6),
+      'YELLOW' => PdfColor.fromInt(0xFFFAEFD2),
+      _ => PdfColor.fromInt(0xFFE8ECF4),
+    };
+
+const _navy = PdfColor.fromInt(0xFF0B1A3A);
+const _accent = PdfColor.fromInt(0xFF2563EB);
+const _ink2 = PdfColor.fromInt(0xFF475569);
+const _rule = PdfColor.fromInt(0xFFDDE2EE);
+
+Future<pw.MemoryImage?> _logo(String variant) async {
+  try {
+    final data = await rootBundle.load(variant == 'alt'
+        ? 'assets/branding/app_logo_alt.png' : 'assets/branding/app_logo.png');
+    return pw.MemoryImage(data.buffer.asUint8List());
+  } catch (_) {
+    return null;
+  }
+}
+
+pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime at) {
+  return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+    pw.Container(
+      padding: const pw.EdgeInsets.all(14),
+      decoration: pw.BoxDecoration(color: _navy, borderRadius: pw.BorderRadius.circular(10)),
+      child: pw.Row(children: [
+        if (logo != null) pw.Container(width: 46, height: 46, child: pw.Image(logo)),
+        if (logo != null) pw.SizedBox(width: 12),
+        pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text(kAppName.toUpperCase(), style: pw.TextStyle(color: PdfColors.white,
+              fontSize: 16, fontWeight: pw.FontWeight.bold, letterSpacing: 1)),
+          pw.Text(kAppTagline, style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 9)),
+        ])),
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+          pw.Text(_s(title), style: pw.TextStyle(color: PdfColors.white, fontSize: 12,
+              fontWeight: pw.FontWeight.bold)),
+          pw.Text(_fmt.format(at), style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 9)),
+        ]),
+      ]),
+    ),
+    pw.SizedBox(height: 10),
+    pw.Table(
+      border: pw.TableBorder.all(color: _rule, width: 0.6),
+      columnWidths: const {0: pw.FlexColumnWidth(1), 1: pw.FlexColumnWidth(2),
+        2: pw.FlexColumnWidth(1), 3: pw.FlexColumnWidth(2)},
+      children: [
+        pw.TableRow(children: [
+          _cellLabel('Unit / organisation'), _cell(meta.unit.isEmpty ? '-' : meta.unit),
+          _cellLabel('Inspected by'), _cell(meta.inspector.isEmpty ? '-' : meta.inspector),
+        ]),
+        pw.TableRow(children: [
+          _cellLabel('Drone / item'), _cell(meta.subject.isEmpty ? '-' : meta.subject),
+          _cellLabel('Generated'), _cell('${_fmt.format(at)} (on device, offline)'),
+        ]),
+      ],
+    ),
+  ]);
+}
+
+pw.Widget _cellLabel(String t) => pw.Container(
+    color: const PdfColor.fromInt(0xFFF3F5FA),
+    padding: const pw.EdgeInsets.all(5),
+    child: pw.Text(_s(t), style: pw.TextStyle(fontSize: 8.5, color: _ink2, fontWeight: pw.FontWeight.bold)));
+
+pw.Widget _cell(String t, {PdfColor? color, bool bold = false}) => pw.Padding(
+    padding: const pw.EdgeInsets.all(5),
+    child: pw.Text(_s(t), style: pw.TextStyle(fontSize: 9, color: color,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)));
+
+pw.Widget _section(String t) => pw.Padding(
+    padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
+    child: pw.Text(_s(t.toUpperCase()), style: pw.TextStyle(fontSize: 10, color: _accent,
+        fontWeight: pw.FontWeight.bold, letterSpacing: 1)));
+
+pw.Widget _signatures(ReportMeta meta) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      if (meta.remarks.trim().isNotEmpty) ...[
+        _section('Remarks'),
+        pw.Text(_s(meta.remarks), style: const pw.TextStyle(fontSize: 9.5)),
+      ],
+      pw.SizedBox(height: 26),
+      pw.Row(children: [
+        for (final who in ['Checked by', 'Verified by', 'Approved by']) pw.Expanded(child: pw.Padding(
+          padding: const pw.EdgeInsets.only(right: 16),
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.SizedBox(height: 28),
+            pw.Container(height: 0.8, color: PdfColors.grey600),
+            pw.SizedBox(height: 4),
+            pw.Text(who, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+            pw.Text('Name / Rank / Date', style: const pw.TextStyle(fontSize: 8, color: _ink2)),
+          ]),
+        )),
+      ]),
+    ]);
+
+pw.Widget _footer(pw.Context ctx) => pw.Container(
+    alignment: pw.Alignment.centerRight,
+    margin: const pw.EdgeInsets.only(top: 8),
+    child: pw.Text('$kAppName - screening support only; a green result is not a clearance.   '
+        'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
+        style: const pw.TextStyle(fontSize: 7.5, color: _ink2)));
+
+pw.Widget _verdictBox(String banner, String headline, String sub) => pw.Container(
+    width: double.infinity,
+    padding: const pw.EdgeInsets.all(12),
+    decoration: pw.BoxDecoration(color: _bannerBg(banner),
+        border: pw.Border.all(color: _bannerColor(banner), width: 1.2),
+        borderRadius: pw.BorderRadius.circular(8)),
+    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Text('VERDICT', style: pw.TextStyle(fontSize: 8, color: _bannerColor(banner),
+          fontWeight: pw.FontWeight.bold, letterSpacing: 1.5)),
+      pw.SizedBox(height: 3),
+      pw.Text(_s(headline), style: pw.TextStyle(fontSize: 16, color: _bannerColor(banner),
+          fontWeight: pw.FontWeight.bold)),
+      if (sub.isNotEmpty) ...[
+        pw.SizedBox(height: 4),
+        pw.Text(_s(sub), style: pw.TextStyle(fontSize: 9.5, color: _bannerColor(banner))),
+      ],
+    ]));
+
+pw.ThemeData _theme() => pw.ThemeData.withFont(
+    base: pw.Font.helvetica(), bold: pw.Font.helveticaBold());
+
+/// Single component check.
+Future<Uint8List> buildCheckPdf(CheckRecord c, ReportMeta meta, {String logoVariant = 'default'}) async {
+  final logo = await _logo(logoVariant);
+  final doc = pw.Document(title: 'Component check ${c.marking}', author: kAppName);
+  final rows = <(String, String)>[
+    ('Marking (as read)', c.marking),
+    ('Component', c.component),
+    ('Manufacturer', c.manufacturer),
+    ('Country of origin', c.country),
+    ('Subsystem', c.subsystem),
+    ('Criticality', c.criticality),
+    ('Match', c.method.isEmpty ? '' : '${c.method} @ ${c.score.toStringAsFixed(0)}%'),
+    ('Evidence', c.evidence),
+    ('Online lookup', c.online),
+    ('Scan id', c.scanId),
+    ('Checked at', _fmt.format(c.at)),
+  ].where((e) => e.$2.trim().isNotEmpty).toList();
+  doc.addPage(pw.MultiPage(
+    theme: _theme(),
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(32),
+    footer: _footer,
+    build: (ctx) => [
+      _header('Component Check Report', logo, meta, c.at),
+      pw.SizedBox(height: 14),
+      _verdictBox(c.banner, c.headline, c.explanation),
+      if (c.action.isNotEmpty) ...[
+        pw.SizedBox(height: 8),
+        pw.Text('Action: ${_s(c.action)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+      ],
+      _section('Details'),
+      pw.Table(
+        border: pw.TableBorder.all(color: _rule, width: 0.6),
+        columnWidths: const {0: pw.FlexColumnWidth(1), 1: pw.FlexColumnWidth(3)},
+        children: [for (final r in rows) pw.TableRow(children: [_cellLabel(r.$1), _cell(r.$2)])],
+      ),
+      _signatures(meta),
+    ],
+  ));
+  return doc.save();
+}
+
+/// Whole-drone BOM scorecard.
+Future<Uint8List> buildBomPdf(BomReport r, ReportMeta meta, {String logoVariant = 'default'}) async {
+  final logo = await _logo(logoVariant);
+  final doc = pw.Document(title: 'Drone BOM scorecard', author: kAppName);
+  final stats = [
+    ('Parts (lines)', '${r.total}', null),
+    ('Chinese origin', '${r.chinese}', 'RED'),
+    ('Chinese in CRITICAL', '${r.chineseCritical}', 'RED'),
+    ('Non-Chinese', '${r.nonChinese}', 'GREEN'),
+    ('Origin unknown', '${r.unknown}', 'YELLOW'),
+    ('Not in catalogue', '${r.notFound}', null),
+  ];
+  doc.addPage(pw.MultiPage(
+    theme: _theme(),
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(32),
+    footer: _footer,
+    build: (ctx) => [
+      _header('Drone BOM Compliance Scorecard', logo, meta, r.at),
+      pw.SizedBox(height: 14),
+      _verdictBox(r.ratingBanner, 'RATING: ${r.ratingLabel}', r.ratingReason),
+      pw.SizedBox(height: 10),
+      pw.Row(children: [
+        for (final s in stats) pw.Expanded(child: pw.Container(
+          margin: const pw.EdgeInsets.only(right: 6),
+          padding: const pw.EdgeInsets.all(8),
+          decoration: pw.BoxDecoration(
+              color: s.$3 == null ? const PdfColor.fromInt(0xFFF3F5FA) : _bannerBg(s.$3!),
+              borderRadius: pw.BorderRadius.circular(6)),
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text(s.$2, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold,
+                color: s.$3 == null ? _navy : _bannerColor(s.$3!))),
+            pw.Text(s.$1, style: const pw.TextStyle(fontSize: 7.5, color: _ink2)),
+          ]),
+        )),
+      ]),
+      pw.SizedBox(height: 6),
+      pw.Text('Verified non-Chinese: ${r.verifiedPercent.toStringAsFixed(1)}% of lines.  '
+          'Chinese-origin: ${r.chinesePercent.toStringAsFixed(1)}% of lines '
+          '(${r.chineseQty} of ${r.totalQty} units).  Source: ${_s(r.source)}',
+          style: const pw.TextStyle(fontSize: 8.5, color: _ink2)),
+      _section('Parts, worst first'),
+      pw.TableHelper.fromTextArray(
+        border: pw.TableBorder.all(color: _rule, width: 0.5),
+        headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+        headerDecoration: const pw.BoxDecoration(color: _navy),
+        cellStyle: const pw.TextStyle(fontSize: 7.5),
+        cellAlignments: {0: pw.Alignment.centerRight, 5: pw.Alignment.center},
+        columnWidths: const {0: pw.FixedColumnWidth(24), 1: pw.FlexColumnWidth(2.2),
+          2: pw.FlexColumnWidth(2.4), 3: pw.FlexColumnWidth(1.4), 4: pw.FlexColumnWidth(1.3),
+          5: pw.FixedColumnWidth(24), 6: pw.FlexColumnWidth(2.6)},
+        headers: ['#', 'Part / marking', 'Matched component', 'Origin', 'Subsystem', 'Qty', 'Verdict'],
+        data: [
+          for (final x in r.results) [
+            '${x.line.row}',
+            _s(x.line.marking),
+            _s(x.componentName.isEmpty ? (x.line.description.isEmpty ? '-' : x.line.description) : x.componentName),
+            _s(x.country.isEmpty ? '-' : x.country),
+            _s(x.subsystem.isEmpty ? '-' : x.subsystem) + (x.critical ? ' (CRIT)' : ''),
+            '${x.line.qty}',
+            _s(x.verdict.headline) + (x.onlineNote.isEmpty ? '' : ' / ${_s(x.onlineNote)}'),
+          ],
+        ],
+        rowDecoration: const pw.BoxDecoration(),
+        oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)),
+      ),
+      _signatures(meta),
+    ],
+  ));
+  return doc.save();
+}
+
+/// The device's check history (offline replacement for the server's
+/// inspection report).
+Future<Uint8List> buildHistoryPdf(List<HistoryEntry> items, ReportMeta meta,
+    {String logoVariant = 'default'}) async {
+  final logo = await _logo(logoVariant);
+  final doc = pw.Document(title: 'Check history', author: kAppName);
+  String banner(HistoryEntry h) => h.banner.isNotEmpty ? h.banner
+      : h.result == 'chinese' ? 'RED' : h.result == 'non_chinese' ? 'GREEN'
+      : h.result == 'unknown_origin' ? 'YELLOW' : 'GREY';
+  final red = items.where((h) => banner(h) == 'RED').length;
+  doc.addPage(pw.MultiPage(
+    theme: _theme(),
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(32),
+    footer: _footer,
+    build: (ctx) => [
+      _header('Inspection Log (this device)', logo, meta, DateTime.now()),
+      pw.SizedBox(height: 12),
+      pw.Text('${items.length} checks, $red Chinese-origin findings.',
+          style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+      pw.SizedBox(height: 8),
+      pw.TableHelper.fromTextArray(
+        border: pw.TableBorder.all(color: _rule, width: 0.5),
+        headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+        headerDecoration: const pw.BoxDecoration(color: _navy),
+        cellStyle: const pw.TextStyle(fontSize: 7.5),
+        headers: ['When', 'Marking', 'Component', 'Result', 'Match', 'Mode', 'Operator'],
+        data: [
+          for (final h in items) [
+            _fmt.format(h.at), _s(h.raw),
+            _s(h.componentName.isEmpty ? 'no catalogue match' : h.componentName),
+            switch (banner(h)) { 'RED' => 'CHINESE', 'GREEN' => 'NON-CHINESE',
+              'YELLOW' => 'UNKNOWN', _ => 'NOT FOUND' },
+            '${h.method} ${h.score.toStringAsFixed(0)}%', h.mode, _s(h.operator),
+          ],
+        ],
+        oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)),
+      ),
+      _signatures(meta),
+    ],
+  ));
+  return doc.save();
+}
+
+/// Saves [bytes] to a temporary file and opens the share sheet (WhatsApp,
+/// email, Drive, print, Files ...).
+Future<void> sharePdf(Uint8List bytes, String name) async {
+  final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
+  final filename = '${name}_$stamp.pdf'.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
+  if (kIsWeb) {
+    await SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(bytes, name: filename, mimeType: 'application/pdf')], subject: filename));
+    return;
+  }
+  final dir = await getTemporaryDirectory();
+  final file = File('${dir.path}/$filename');
+  await file.writeAsBytes(bytes, flush: true);
+  await SharePlus.instance.share(ShareParams(
+      files: [XFile(file.path, mimeType: 'application/pdf')], subject: filename));
+}

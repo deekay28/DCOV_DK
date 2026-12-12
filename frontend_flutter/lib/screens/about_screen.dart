@@ -16,7 +16,7 @@ class AboutScreen extends StatelessWidget {
         child: Column(children: [
           const AppLogo(size: 104),
           const SizedBox(height: 10),
-          Text('DCOV  \u00b7  DRONE COMPONENT ORIGIN VERIFICATION', textAlign: TextAlign.center,
+          Text('TRISHAKTI KAVACH  \u00b7  DRONE COMPONENT ORIGIN VERIFICATION', textAlign: TextAlign.center,
               style: TextStyle(fontFamily: 'RobotoMono', fontSize: 11, letterSpacing: 1.5,
                   color: t.ink2, fontWeight: FontWeight.w600)),
         ])),

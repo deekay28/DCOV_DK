@@ -42,7 +42,8 @@ REQUIRED = ["assets/flutter_assets/assets/data/components_seed.json",
             "assets/flutter_assets/assets/branding/app_logo.png"]
 # Release builds shorten res/ file paths, so the adaptive icon (tool/make_icons.py)
 # is checked by its resource names in resources.arsc instead.
-ICON_RESOURCES = ["ic_launcher_foreground", "ic_launcher_background", "ic_launcher_monochrome"]
+ICON_RESOURCES = ["ic_launcher_foreground", "ic_launcher_background", "ic_launcher_monochrome",
+                  "ic_launcher_alt_foreground", "ic_launcher_alt_background"]
 
 
 def redact(raw: bytes) -> str:

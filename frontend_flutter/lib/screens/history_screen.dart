@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/app_state.dart';
+import '../l10n/strings.dart';
+import '../services/pdf_reports.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/report_meta_dialog.dart';
 import '../widgets/verdict_widgets.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -47,8 +50,22 @@ class HistoryScreen extends StatelessWidget {
               // its own incoming constraints are, so it's a strict
               // improvement here even setting the crash aside - this Row
               // never had more than one child to lay out in the first place.
-              child: OutlinedButton(onPressed: items.isEmpty ? null : () => app.clearHistory(),
-                  child: const Text('CLEAR')),
+              child: Wrap(spacing: 8, children: [
+                OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                    onPressed: items.isEmpty ? null : () async {
+                      final meta = await askReportMeta(context, app, subjectLabel: 'Drone / item ID');
+                      if (meta == null) return;
+                      final bytes = await buildHistoryPdf(items, meta, logoVariant: app.appIcon);
+                      await sharePdf(bytes, 'TrishaktiKavach_history');
+                    },
+                    icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                    label: Text(context.tr('EXPORT PDF'))),
+                OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                    onPressed: items.isEmpty ? null : () => app.clearHistory(),
+                    child: const Text('CLEAR')),
+              ]),
             ),
           ]),
         )),

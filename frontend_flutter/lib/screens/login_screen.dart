@@ -99,10 +99,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Center(child: AppLogo(size: 96)),
             const SizedBox(height: 14),
-            Text.rich(TextSpan(children: [
-              const TextSpan(text: 'DCOV', style: TextStyle(fontWeight: FontWeight.w800)),
-              TextSpan(text: '/verify', style: TextStyle(color: t.silk, fontWeight: FontWeight.w400)),
-            ]), style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 24), textAlign: TextAlign.center),
+            const Text('Trishakti Kavach', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+            Text('\u0924\u094d\u0930\u093f\u0936\u0915\u094d\u0924\u093f \u0915\u0935\u091a  \u00b7  Drone Component Origin Verification',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: t.ink2)),
             const SizedBox(height: 28),
             Card(child: Padding(padding: const EdgeInsets.all(20),
               child: (_usePin && _pinUsername != null) ? _pinForm(t) : _passwordForm(t),

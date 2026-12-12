@@ -12,6 +12,9 @@ import 'local_store.dart';
 import 'marking.dart';
 import 'matching.dart';
 import 'online_lookup.dart';
+import '../widgets/app_logo.dart';
+import 'app_icon.dart';
+import 'biometric.dart';
 
 /// Where a result came from - shown on every result so a field user never
 /// mistakes a device-only check for a centrally recorded one.
@@ -89,6 +92,10 @@ class AppState extends ChangeNotifier {
   bool _syncing = false;
   String themeMode = 'system';
   bool presentationMode = false;
+  /// Launcher icon: 'default' (main) or 'alt' (second icon).
+  String appIcon = 'default';
+  /// 'en' or 'hi'.
+  String language = 'en';
   final List<HistoryEntry> history = [];
   String? lastError;
   final List<AppNotification> notifications = [];
@@ -162,6 +169,30 @@ class AppState extends ChangeNotifier {
 
   /// True/false, not a throw - a wrong screen-lock PIN is an expected,
   /// frequent event (fat fingers), not an exceptional one.
+  /// Fingerprint/face unlock of the screen lock (the PIN still works).
+  bool get biometricUnlock => store.biometricUnlock;
+
+  Future<void> setBiometricUnlock(bool on) async {
+    await store.setBiometricUnlock(on);
+    notifyListeners();
+  }
+
+  Future<bool> unlockWithBiometric() async {
+    if (!locked || !store.biometricUnlock) return false;
+    if (!await BiometricService.authenticate('Unlock Trishakti Kavach')) return false;
+    locked = false;
+    _armInactivityTimer();
+    notifyListeners();
+    return true;
+  }
+
+  bool get tourDone => store.tourDone;
+
+  Future<void> setTourDone(bool done) async {
+    await store.setTourDone(done);
+    notifyListeners();
+  }
+
   bool tryUnlock(String pin) {
     if (_appLockPinCache != null && pin == _appLockPinCache) {
       locked = false;
@@ -176,6 +207,7 @@ class AppState extends ChangeNotifier {
     api = DcovApiClient(baseUrl: store.baseUrl);
     themeMode = store.themeMode;
     presentationMode = store.presentationMode;
+    language = store.language;
   }
 
   /// Signed in = holding a session that can still be renewed. An expired
@@ -187,6 +219,8 @@ class AppState extends ChangeNotifier {
   Future<void> boot() async {
     booting = true;
     notifyListeners();
+    appIcon = await AppIconService.current();
+    AppLogo.selected.value = appIcon;
     await catalog.loadBundled();
     await catalog.loadCached(); // last server catalogue, if this device has one
     history
@@ -627,6 +661,21 @@ class AppState extends ChangeNotifier {
   Future<void> setThemeMode(String mode) async {
     themeMode = mode;
     await store.setThemeMode(mode);
+    notifyListeners();
+  }
+
+  /// Switches the launcher icon (Android). Some launchers take a few
+  /// seconds to show the new icon; a few close the app once.
+  Future<void> setAppIcon(String variant) async {
+    await AppIconService.set(variant);
+    appIcon = variant;
+    AppLogo.selected.value = variant;
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String lang) async {
+    language = lang;
+    await store.setLanguage(lang);
     notifyListeners();
   }
 

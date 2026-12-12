@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.5.0 (build 8) - Trishakti Kavach
+
+- **New name: Trishakti Kavach** (त्रिशक्ति कवच, "shield of three powers"):
+  the catalogue, the marking analysis and the online origin search. Updates
+  install over DCOV 1.4; scans and settings are kept.
+- **Drone BOM check**: load a drone's parts list (Excel, CSV, JSON or a pasted
+  list) and check every part at once. Scorecard with PASS / REVIEW / FAIL
+  (FAIL = a Chinese part in a CRITICAL subsystem), % verified, filters, and
+  online lookup of the unknown parts. *Try sample drone* for demos.
+- **PDF reports on the phone**: one-tap PDF of a single check, a drone
+  scorecard or the whole history, with logo, unit, inspector, verdict,
+  evidence and a Checked / Verified / Approved signature block. Share on
+  WhatsApp, email, or print. No server needed.
+- **Hindi**: Settings > Appearance > Language > हिंदी. Main screens,
+  verdicts, BOM, reports dialog, settings and the tour are translated;
+  administrator screens stay in English.
+- **Two app icons**: switch in Settings > Appearance > App icon (Army emblem
+  or the Trishakti shield). See docs/CHANGE_APP_ICON.md to replace either picture.
+- **Fingerprint / face unlock** for the screen lock (PIN still works).
+- **First-launch tour** (Settings > Show app tour again) and an animated
+  start-up screen.
+
 ## 1.4.0 (build 7) - modern interface, presentation mode
 
 - **New look**: navy-and-azure design with rounded cards, gradient header,

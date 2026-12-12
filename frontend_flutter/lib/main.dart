@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'services/app_state.dart';
 import 'services/local_store.dart';
 import 'screens/home_shell.dart';
+import 'screens/tour_screen.dart';
+import 'l10n/strings.dart';
 import 'theme/dcov_theme.dart';
+import 'widgets/app_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +24,7 @@ class DcovApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => MaterialApp(
-        title: 'DCOV',
+        title: 'Trishakti Kavach',
         debugShowCheckedModeBanner: false,
         theme: DcovTheme.light(),
         darkTheme: DcovTheme.dark(),
@@ -35,7 +38,8 @@ class DcovApp extends StatelessWidget {
         // locked, the lock overlay. See AppState's screen-lock section for
         // why this is a local PIN check rather than a server round trip.
         builder: (context, child) {
-          final gated = _ActivityGate(app: app, child: child!);
+          final gated = LangScope(lang: app.language,
+              child: _ActivityGate(app: app, child: child!));
           if (!app.presentationMode) return gated;
           // Presentation mode: everything 25% larger so an audience can read
           // it on a TV or projector.
@@ -47,17 +51,56 @@ class DcovApp extends StatelessWidget {
         },
         home: app.booting
             ? const _SplashScreen()
-            : HomeShell(app: app),
+            : app.tourDone
+                ? HomeShell(app: app)
+                : TourScreen(onDone: () => app.setTourDone(true)),
       ),
     );
   }
 }
 
-class _SplashScreen extends StatelessWidget {
+class _SplashScreen extends StatefulWidget {
   const _SplashScreen();
   @override
+  State<_SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<_SplashScreen> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final t = context.tokens;
+    final grow = CurvedAnimation(parent: _c, curve: Curves.easeOutBack);
+    final fade = CurvedAnimation(parent: _c, curve: const Interval(0.35, 1, curve: Curves.easeOut));
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(gradient: t.heroGradient),
+        child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ScaleTransition(scale: grow, child: const AppLogo(size: 120)),
+          const SizedBox(height: 22),
+          FadeTransition(opacity: fade, child: const Column(children: [
+            Text('Trishakti Kavach', style: TextStyle(color: Colors.white, fontSize: 26,
+                fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+            SizedBox(height: 4),
+            Text('त्रिशक्ति कवच', style: TextStyle(color: Colors.white70, fontSize: 16)),
+            SizedBox(height: 10),
+            Text('DRONE COMPONENT ORIGIN VERIFICATION', style: TextStyle(color: Colors.white60,
+                fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+            SizedBox(height: 28),
+            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(
+                strokeWidth: 2.4, color: Colors.white70)),
+          ])),
+        ])),
+      ),
+    );
   }
 }
 
@@ -92,6 +135,14 @@ class _LockScreenState extends State<_LockScreen> {
   final _pin = TextEditingController();
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.app.biometricUnlock) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => widget.app.unlockWithBiometric());
+    }
+  }
+
   void _submit() {
     if (widget.app.tryUnlock(_pin.text.trim())) {
       _pin.clear();
@@ -117,9 +168,9 @@ class _LockScreenState extends State<_LockScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.lock_outline, size: 40, color: t.silk),
             const SizedBox(height: 16),
-            const Text('Session locked', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(context.tr('Session locked'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            Text('Enter your screen-lock PIN to continue.',
+            Text(context.tr('Enter your screen-lock PIN to continue.'),
                 style: TextStyle(fontSize: 12.5, color: t.ink2)),
             const SizedBox(height: 20),
             SizedBox(width: 220, child: TextField(
@@ -129,7 +180,13 @@ class _LockScreenState extends State<_LockScreen> {
               decoration: InputDecoration(labelText: 'PIN', counterText: '', errorText: _error),
             )),
             const SizedBox(height: 14),
-            ElevatedButton(onPressed: _submit, child: const Text('UNLOCK')),
+            ElevatedButton(onPressed: _submit, child: Text(context.tr('UNLOCK'))),
+            if (widget.app.biometricUnlock) ...[
+              const SizedBox(height: 10),
+              TextButton.icon(onPressed: () => widget.app.unlockWithBiometric(),
+                  icon: const Icon(Icons.fingerprint_rounded, size: 28),
+                  label: Text(context.tr('USE FINGERPRINT / FACE'))),
+            ],
           ]),
         ),
       ),

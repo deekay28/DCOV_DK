@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../services/app_state.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/verdict_widgets.dart';
 import 'about_screen.dart';
 import 'analytics_screen.dart';
+import 'bom_screen.dart';
 import 'inspections_screen.dart';
 import 'notifications_screen.dart';
 import 'reports_screen.dart';
@@ -42,7 +44,9 @@ class HomeScreen extends StatelessWidget {
           () => onStart(VerifyStart.type)),
     ];
 
+    void openBom() => _push(context, BomScreen(app: app, onOpen: onOpen));
     final tools = [
+      _Tool(Icons.flight_rounded, 'Drone BOM', openBom),
       _Tool(Icons.manage_search_rounded, 'Catalogue', () => onTab(2)),
       _Tool(Icons.history_rounded, 'History', () => onTab(3)),
       _Tool(Icons.insights_rounded, 'Insights', () => onTab(4)),
@@ -80,6 +84,8 @@ class HomeScreen extends StatelessWidget {
           ],
         ]);
       }),
+      const SizedBox(height: 10),
+      _BomBanner(onTap: openBom),
       if (app.activeInspectionId != null) ...[
         const SizedBox(height: 10),
         _InspectionStrip(app: app),
@@ -117,7 +123,7 @@ class HomeScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [...left, const SizedBox(height: 18), ...right,
         const SizedBox(height: 8),
-        Center(child: Text('Screening support only — a green result is not a clearance.',
+        Center(child: Text(context.tr('Screening support only — a green result is not a clearance.'),
             style: TextStyle(fontSize: 11.5, color: t.silk))),
       ],
     );
@@ -128,7 +134,7 @@ class _SectionTitle extends StatelessWidget {
   final String text;
   const _SectionTitle(this.text);
   @override
-  Widget build(BuildContext context) => Text(text,
+  Widget build(BuildContext context) => Text(context.tr(text),
       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 0.1));
 }
 
@@ -170,12 +176,14 @@ class _Hero extends StatelessWidget {
                 child: const AppLogo(size: 54)),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(who == null ? greet : '$greet, $who',
+                Text(who == null ? context.tr(greet) : '${context.tr(greet)}, $who',
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
                 const SizedBox(height: 2),
-                const Text('DCOV', style: TextStyle(color: Colors.white, fontSize: 28,
-                    fontWeight: FontWeight.w900, letterSpacing: 1.5, height: 1.05)),
-                Text('Drone Component Origin Verification',
+                const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: Text('Trishakti Kavach', style: TextStyle(color: Colors.white, fontSize: 27,
+                      fontWeight: FontWeight.w900, letterSpacing: 0.4, height: 1.1))),
+                Text('\u0924\u094d\u0930\u093f\u0936\u0915\u094d\u0924\u093f \u0915\u0935\u091a  \u00b7  Drone Component Origin Verification',
+                    maxLines: 2,
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12.5,
                         fontWeight: FontWeight.w600)),
               ])),
@@ -184,9 +192,9 @@ class _Hero extends StatelessWidget {
             Wrap(spacing: 8, runSpacing: 8, children: [
               _HeroChip(app.online ? Icons.wifi_rounded : Icons.wifi_off_rounded,
                   app.online ? 'Online' : 'Offline', dot: app.online),
-              _HeroChip(Icons.storage_rounded, '$source · ${app.catalog.count}'),
+              _HeroChip(Icons.storage_rounded, '${context.tr(source)} · ${app.catalog.count}'),
               if (app.pendingSyncCount > 0)
-                _HeroChip(Icons.cloud_upload_rounded, '${app.pendingSyncCount} to sync'),
+                _HeroChip(Icons.cloud_upload_rounded, '${app.pendingSyncCount} ${context.tr('to sync')}'),
               if (app.presentationMode) const _HeroChip(Icons.cast_connected_rounded, 'Presentation mode'),
             ]),
           ]),
@@ -221,7 +229,7 @@ class _HeroChip extends StatelessWidget {
               decoration: const BoxDecoration(color: Color(0xFF4ADE80), shape: BoxShape.circle)),
           Icon(icon, size: 14, color: Colors.white),
           const SizedBox(width: 6),
-          Text(text, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(context.tr(text), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
       );
 }
@@ -250,9 +258,9 @@ class _QuickTile extends StatelessWidget {
             color: primary ? Colors.white.withValues(alpha: 0.2) : t.accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(14)),
         child: Icon(a.icon, color: primary ? Colors.white : t.accent, size: 26));
-    final title = Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+    final title = Text(context.tr(a.title), maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800));
-    final caption = Text(a.caption, maxLines: 1, overflow: TextOverflow.ellipsis,
+    final caption = Text(context.tr(a.caption), maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: primary ? Colors.white.withValues(alpha: 0.85) : t.ink2, fontSize: 12));
     return Material(
       color: Colors.transparent,
@@ -330,7 +338,7 @@ class _ToolTile extends StatelessWidget {
                 child: Icon(tool.icon, color: t.accent, size: 23)),
             ),
             const SizedBox(height: 8),
-            Text(tool.label, textAlign: TextAlign.center, maxLines: 2,
+            Text(context.tr(tool.label), textAlign: TextAlign.center, maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.ink)),
           ]),
@@ -391,7 +399,7 @@ class _CatalogueCard extends StatelessWidget {
               painter: _DonutPainter([for (final p in parts) (p.$2.toDouble(), p.$3)], k, t.panel2),
               child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('$total', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                Text('records', style: TextStyle(fontSize: 11, color: t.ink2)),
+                Text(context.tr('records'), style: TextStyle(fontSize: 11, color: t.ink2)),
               ])),
             ),
           )),
@@ -403,7 +411,7 @@ class _CatalogueCard extends StatelessWidget {
                 Container(width: 10, height: 10,
                     decoration: BoxDecoration(color: p.$3, borderRadius: BorderRadius.circular(3))),
                 const SizedBox(width: 8),
-                Expanded(child: Text(p.$1, style: TextStyle(fontSize: 12.5, color: t.ink2))),
+                Expanded(child: Text(context.tr(p.$1), style: TextStyle(fontSize: 12.5, color: t.ink2))),
                 Text('${p.$2}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
               ]),
             ),
@@ -417,7 +425,7 @@ class _CatalogueCard extends StatelessWidget {
           child: Row(children: [
             Icon(Icons.warning_amber_rounded, color: DcovColors.forBanner('RED', b), size: 20),
             const SizedBox(width: 10),
-            Expanded(child: Text('${c['chinese_critical'] ?? 0} Chinese-origin parts sit in CRITICAL subsystems',
+            Expanded(child: Text('${c['chinese_critical'] ?? 0} ${context.tr('Chinese-origin parts sit in CRITICAL subsystems')}',
                 style: TextStyle(fontSize: 12.5, color: DcovColors.forBanner('RED', b),
                     fontWeight: FontWeight.w600))),
           ]),
@@ -476,7 +484,7 @@ class _RecentCard extends StatelessWidget {
           const Expanded(child: _SectionTitle('Recent checks')),
           if (app.history.isNotEmpty) TextButton(
               style: TextButton.styleFrom(minimumSize: const Size(40, 32)),
-              onPressed: onAll, child: const Text('See all')),
+              onPressed: onAll, child: Text(context.tr('See all'))),
         ]),
         const SizedBox(height: 8),
         Row(children: [
@@ -492,7 +500,7 @@ class _RecentCard extends StatelessWidget {
             child: Center(child: Column(children: [
               Icon(Icons.inventory_2_outlined, color: t.silk, size: 34),
               const SizedBox(height: 8),
-              Text('No checks yet. Scan or type a marking to start.',
+              Text(context.tr('No checks yet. Scan or type a marking to start.'),
                   style: TextStyle(color: t.ink2, fontSize: 12.5)),
             ])),
           )
@@ -514,7 +522,7 @@ class _RecentCard extends StatelessWidget {
                   style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13.5,
                       fontWeight: FontWeight.w600)),
               subtitle: Text(
-                  '${h.componentName.isNotEmpty ? h.componentName : 'No catalogue match'} · ${fmt.format(h.at)}',
+                  '${h.componentName.isNotEmpty ? h.componentName : context.tr('No catalogue match')} · ${fmt.format(h.at)}',
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11.5, color: t.ink2)),
               trailing: Icon(Icons.chevron_right_rounded, color: t.silk),
@@ -536,8 +544,47 @@ class _MiniStat extends StatelessWidget {
             borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: color)),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+          Text(context.tr(label), maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11.5, color: context.tokens.ink2)),
         ]),
       );
+}
+
+
+/// Wide call-to-action for the whole-drone (BOM) check.
+class _BomBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  const _BomBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: t.panel,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: t.accent.withValues(alpha: 0.5), width: 1.2)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            Container(
+              width: 50, height: 50,
+              decoration: BoxDecoration(gradient: t.heroGradient, borderRadius: BorderRadius.circular(15)),
+              child: const Icon(Icons.flight_rounded, color: Colors.white, size: 28)),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.tr('Check a whole drone'),
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(context.tr('Upload the parts list (BOM) and get a PASS / REVIEW / FAIL scorecard'),
+                  style: TextStyle(fontSize: 12, color: t.ink2, height: 1.3)),
+            ])),
+            Icon(Icons.chevron_right_rounded, color: t.silk),
+          ]),
+        ),
+      ),
+    );
+  }
 }

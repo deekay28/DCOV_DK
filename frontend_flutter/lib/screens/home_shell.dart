@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/app_state.dart';
+import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/app_logo.dart';
 import 'analytics_screen.dart';
@@ -110,9 +111,9 @@ class _HomeShellState extends State<HomeShell> {
       title: Row(children: [
         if (!wide) ...[const AppLogo(size: 32), const SizedBox(width: 10)],
         Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(_tab == 0 ? 'DCOV' : _dest[_tab].$3, maxLines: 1, overflow: TextOverflow.ellipsis,
+          Text(_tab == 0 ? 'Trishakti Kavach' : context.tr(_dest[_tab].$3), maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          if (_tab == 0) Text('Origin verification', maxLines: 1, overflow: TextOverflow.ellipsis,
+          if (_tab == 0) Text('\u0924\u094d\u0930\u093f\u0936\u0915\u094d\u0924\u093f \u0915\u0935\u091a \u00b7 Origin verification', maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11.5, color: t.ink2, fontWeight: FontWeight.w500)),
         ])),
       ]),
@@ -121,7 +122,7 @@ class _HomeShellState extends State<HomeShell> {
             source: width >= 600 ? app.catalog.source : null),
         const SizedBox(width: 4),
         IconButton(
-          tooltip: 'Notifications',
+          tooltip: context.tr('Notifications'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationsScreen(app: app))),
           icon: Badge(
@@ -173,7 +174,7 @@ class _HomeShellState extends State<HomeShell> {
                 const AppLogo(size: 56),
                 if (width >= 1200) ...[
                   const SizedBox(height: 8),
-                  Text('DCOV', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: t.ink)),
+                  Text('Trishakti\nKavach', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.15, color: t.ink)),
                 ],
                 const SizedBox(height: 14),
                 FloatingActionButton(
@@ -186,7 +187,7 @@ class _HomeShellState extends State<HomeShell> {
             ),
             destinations: [
               for (final d in _dest) NavigationRailDestination(
-                  icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+                  icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(context.tr(d.$3))),
             ],
           ),
           VerticalDivider(width: 1, color: t.rule),
@@ -205,7 +206,7 @@ class _HomeShellState extends State<HomeShell> {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           for (final d in _dest) NavigationDestination(
-              icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+              icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: context.tr(d.$3)),
         ],
       ),
     );
@@ -238,7 +239,7 @@ class _StatusChip extends StatelessWidget {
             decoration: BoxDecoration(color: dot, shape: BoxShape.circle,
                 boxShadow: online ? [BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 6)] : null)),
         const SizedBox(width: 6),
-        Text([online ? 'Online' : 'Offline', ...extra].join(' · '),
+        Text([context.tr(online ? 'Online' : 'Offline'), ...extra].join(' · '),
             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700,
                 color: online ? t.ink : t.ink2)),
       ]),

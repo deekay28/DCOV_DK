@@ -3,6 +3,10 @@ import 'device_import_screen.dart';
 import '../services/api_client.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
+import '../services/app_icon.dart';
+import '../widgets/app_logo.dart';
+import '../services/biometric.dart';
+import '../l10n/strings.dart';
 
 /// Reachable from the gear icon in the app bar regardless of login state -
 /// server address and theme matter before you've ever signed in. Sections
@@ -124,7 +128,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return AnimatedBuilder(
       animation: app,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('SETTINGS')),
+        appBar: AppBar(title: Text(context.tr('SETTINGS'))),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -265,10 +269,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2))
                         : const Text('SET UP PIN')),
               ],
-              const SizedBox(height: 14),
-              Text('Biometric unlock (fingerprint/face) is supported by the server '
-                  'but not yet wired up in this app build.',
-                  style: TextStyle(fontSize: 11.5, color: t.ink2, fontStyle: FontStyle.italic)),
             ]),
 
             _section(t, 'SCREEN LOCK', [
@@ -297,6 +297,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onChanged: (v) { if (v != null) app.setAutoLockMinutes(v); },
                   ),
                 ]),
+                if (BiometricService.platformSupported)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.fingerprint_rounded),
+                    title: Text(context.tr('Unlock with fingerprint / face'),
+                        style: const TextStyle(fontSize: 13.5)),
+                    subtitle: Text(context.tr('Uses the phone\'s own sensor. The PIN still works.'),
+                        style: TextStyle(fontSize: 12, color: t.ink2)),
+                    value: app.biometricUnlock,
+                    onChanged: (v) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      if (v) {
+                        if (!await BiometricService.available()) {
+                          messenger.showSnackBar(const SnackBar(content: Text(
+                              'No fingerprint or face is set up on this phone. Add one in the '
+                              'phone\'s Settings > Security first.')));
+                          return;
+                        }
+                        if (!await BiometricService.authenticate('Confirm to turn on fingerprint unlock')) {
+                          return;
+                        }
+                      }
+                      await app.setBiometricUnlock(v);
+                      if (mounted) setState(() {});
+                    },
+                  ),
                 const SizedBox(height: 8),
                 OutlinedButton(onPressed: () async {
                   await app.disableAppLock();
@@ -308,7 +334,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             _section(t, 'APPEARANCE', [
               Row(children: [
-                const Expanded(child: Text('Theme', style: TextStyle(fontSize: 13))),
+                Expanded(child: Text(context.tr('Language'), style: const TextStyle(fontSize: 13))),
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'en', label: Text('ENGLISH')),
+                    ButtonSegment(value: 'hi', label: Text('हिंदी')),
+                  ],
+                  selected: {app.language},
+                  onSelectionChanged: (s) => app.setLanguage(s.first),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: Text(context.tr('Theme'), style: const TextStyle(fontSize: 13))),
                 SegmentedButton<String>(
                   showSelectedIcon: false,
                   segments: const [
@@ -323,13 +362,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 4),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Presentation mode', style: TextStyle(fontSize: 13.5)),
+                title: Text(context.tr('Presentation mode'), style: const TextStyle(fontSize: 13.5)),
                 subtitle: Text('Larger text for showing the app on a TV, projector or laptop '
                     '(screen mirroring). See docs/DEMO_ON_TV_OR_LAPTOP.md.',
                     style: TextStyle(fontSize: 12, color: t.ink2)),
                 value: app.presentationMode,
                 onChanged: (v) async { await app.setPresentationMode(v); if (mounted) setState(() {}); },
               ),
+              if (AppIconService.supported) ...[
+                const SizedBox(height: 8),
+                Text(context.tr('App icon'), style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  for (final v in const ['default', 'alt']) ...[
+                    if (v == 'alt') const SizedBox(width: 12),
+                    Expanded(child: _IconChoice(
+                      variant: v,
+                      label: context.tr(v == 'default' ? 'Main icon' : 'Second icon'),
+                      selected: app.appIcon == v,
+                      onTap: () async {
+                        if (app.appIcon == v) return;
+                        await app.setAppIcon(v);
+                        if (!context.mounted) return;
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(
+                            'Icon changed. Your home screen shows it within a few seconds '
+                            '(some phones close the app once - just reopen it).')));
+                      },
+                    )),
+                  ],
+                ]),
+                const SizedBox(height: 6),
+                Text('Both icons are built into the app. To use a different picture, replace it '
+                    'on GitHub (docs/CHANGE_APP_ICON.md).',
+                    style: TextStyle(fontSize: 11.5, color: t.ink2)),
+              ],
+              const SizedBox(height: 6),
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                  onPressed: () => app.setTourDone(false),
+                  icon: const Icon(Icons.tour_outlined, size: 18),
+                  label: Text(context.tr('Show app tour again')))),
             ]),
 
             _section(t, 'DEVICE', [
@@ -375,7 +447,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: dcovLabel(t.silk)),
+            Text(context.tr(title), style: dcovLabel(t.silk)),
             const SizedBox(height: 12),
             ...children,
           ]),
@@ -443,5 +515,41 @@ class _ScreenLockSetupState extends State<_ScreenLockSetup> {
       const SizedBox(height: 6),
       FilledButton(onPressed: _submit, child: const Text('TURN ON SCREEN LOCK')),
     ]);
+  }
+}
+
+
+class _IconChoice extends StatelessWidget {
+  final String variant, label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _IconChoice({required this.variant, required this.label, required this.selected,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: selected ? t.accent.withValues(alpha: 0.12) : t.panel2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: selected ? t.accent : t.rule, width: selected ? 2 : 1)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(children: [
+            AppLogo(size: 64, variant: variant),
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (selected) Icon(Icons.check_circle_rounded, size: 16, color: t.accent),
+              if (selected) const SizedBox(width: 4),
+              Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700,
+                  color: selected ? t.accent : t.ink)),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 }

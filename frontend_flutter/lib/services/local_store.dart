@@ -32,6 +32,10 @@ class LocalStore {
   static const _kAutoLockMinutes = 'dcov.auto_lock_minutes'; // 0 = disabled
   static const _kOnlineAutoSearch = 'dcov.online_auto_search';
   static const _kPresentation = 'dcov.presentation_mode';
+  static const _kReportUnit = 'dcov.report_unit';
+  static const _kLanguage = 'dcov.language';
+  static const _kTourDone = 'dcov.tour_done';
+  static const _kBiometric = 'dcov.biometric_unlock';
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
@@ -95,6 +99,22 @@ class LocalStore {
 
   // ---- settings --------------------------------------------------------- //
   /// Search online automatically when a marking/photo is not in the catalogue.
+  /// Unit / organisation printed on PDF reports.
+  String get reportUnit => _prefs.getString(_kReportUnit) ?? '';
+  Future<void> setReportUnit(String v) => _prefs.setString(_kReportUnit, v);
+
+  /// 'en' or 'hi'.
+  String get language => _prefs.getString(_kLanguage) ?? 'en';
+  Future<void> setLanguage(String v) => _prefs.setString(_kLanguage, v);
+
+  /// First-launch tour shown already.
+  bool get tourDone => _prefs.getBool(_kTourDone) ?? false;
+  Future<void> setTourDone(bool v) => _prefs.setBool(_kTourDone, v);
+
+  /// Unlock the screen lock with fingerprint / face instead of the PIN.
+  bool get biometricUnlock => _prefs.getBool(_kBiometric) ?? false;
+  Future<void> setBiometricUnlock(bool v) => _prefs.setBool(_kBiometric, v);
+
   /// Larger text and controls for showing the app on a TV or projector.
   bool get presentationMode => _prefs.getBool(_kPresentation) ?? false;
   Future<void> setPresentationMode(bool v) => _prefs.setBool(_kPresentation, v);

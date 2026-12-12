@@ -3,9 +3,12 @@
 
     python3 tool/make_icons.py                         # uses tool/branding/app_icon_source.png
     python3 tool/make_icons.py path/to/my_logo.png     # any PNG/JPG, ideally >= 1024x1024
+    python3 tool/make_icons.py first.png second.png    # also the second (switchable) icon
 
-The CI build runs this automatically, so to change the logo you only replace
-tool/branding/app_icon_source.png (see docs/CHANGE_APP_ICON.md).
+The CI build runs this automatically, so to change a logo you only replace
+tool/branding/app_icon_source.png (main icon) or app_icon_source_2.png (the
+second icon the user can switch to in Settings -> App icon). See
+docs/CHANGE_APP_ICON.md.
 
 Two kinds of source picture are handled:
 
@@ -37,19 +40,23 @@ HERE = Path(__file__).resolve().parent
 BRAND = HERE / "branding"
 APP_ASSETS = HERE.parent / "assets" / "branding"
 DEFAULT_SOURCE = BRAND / "app_icon_source.png"
+# Second icon, chosen in the app under Settings -> App icon.
+SECOND_SOURCE = BRAND / "app_icon_source_2.png"
 
 # Android densities: legacy icon is 48dp, adaptive layers are 108dp.
 DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 WORK = 1024              # working canvas = 108dp
+# Background behind a logo whose own background is transparent.
+TRANSPARENT_BG = (11, 26, 58)
 SAFE_DIAMETER_DP = 64    # keep the emblem inside the 66dp safe circle, small margin
 
 ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <background android:drawable="@mipmap/{p}_background"/>
+    <foreground android:drawable="@mipmap/{p}_foreground"/>
 {mono}</adaptive-icon>
 """
-MONO_LINE = '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
+MONO_LINE = '    <monochrome android:drawable="@mipmap/{p}_monochrome"/>\n'
 
 
 def _pixels(im: Image.Image):
@@ -123,9 +130,30 @@ def circle_mask(size: int) -> Image.Image:
     return m.resize((size, size), Image.LANCZOS)
 
 
-def main() -> None:
-    src = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SOURCE
+def build(src: Path, prefix: str) -> tuple[Image.Image, Image.Image]:
+    """Writes the Android icon set named [prefix] (ic_launcher / ic_launcher_alt)."""
     img = Image.open(src).convert("RGBA")
+    alpha = img.getchannel("A")
+    clear = sum(1 for v in _pixels(alpha.resize((200, 200))) if v < 16) / 40000
+    # A round emblem has ~21% transparent corners; a cut-out logo has much more.
+    if clear >= 0.30:
+        # Transparent background (a cut-out logo): keep the whole logo, pad it
+        # to a square, and put it on the dark navy brand background.
+        img = img.crop(alpha.point(lambda v: 255 if v > 16 else 0).getbbox())
+        side = max(img.size)
+        sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        sq.paste(img, ((side - img.width) // 2, (side - img.height) // 2), img)
+        work = sq.resize((WORK, WORK), Image.LANCZOS)
+        k = (SAFE_DIAMETER_DP / 2 / 108 * WORK) / max(1.0, outline_radius(work))
+        fg = work.resize((max(1, round(WORK * k)), max(1, round(WORK * k))), Image.LANCZOS)
+        layer_fg = Image.new("RGBA", (WORK, WORK), (0, 0, 0, 0))
+        layer_fg.paste(fg, ((WORK - fg.width) // 2, (WORK - fg.height) // 2), fg)
+        layer_bg = Image.new("RGBA", (WORK, WORK), TRANSPARENT_BG + (255,))
+        mono = Image.new("RGBA", (WORK, WORK), (255, 255, 255, 0))
+        mono.putalpha(layer_fg.getchannel("A"))
+        print(f"{prefix}: cut-out logo mode ({clear:.0%} transparent), navy background")
+        return _write(prefix, layer_bg, layer_fg, mono)
+
     # Square it (centre crop).
     s = min(img.size)
     img = img.crop(((img.width - s) // 2, (img.height - s) // 2,
@@ -149,13 +177,17 @@ def main() -> None:
         layer_bg = Image.new("RGBA", (WORK, WORK), bg + (255,))
         mono = Image.new("RGBA", (WORK, WORK), (255, 255, 255, 0))
         mono.putalpha(layer_fg.getchannel("A"))
-        print(f"emblem mode: background #{bg[0]:02X}{bg[1]:02X}{bg[2]:02X} ({share:.0%} of picture)")
+        print(f"{prefix}: emblem mode, background #{bg[0]:02X}{bg[1]:02X}{bg[2]:02X} ({share:.0%} of picture)")
     else:
         layer_fg = Image.new("RGBA", (WORK, WORK), (0, 0, 0, 0))
         layer_bg = Image.alpha_composite(Image.new("RGBA", (WORK, WORK), (255, 255, 255, 255)), work)
         mono = None
-        print("photo mode: picture used full-bleed")
+        print(f"{prefix}: photo mode, picture used full-bleed")
+    return _write(prefix, layer_bg, layer_fg, mono)
 
+
+def _write(prefix: str, layer_bg: Image.Image, layer_fg: Image.Image,
+           mono: Image.Image | None) -> tuple[Image.Image, Image.Image]:
     full = Image.alpha_composite(layer_bg, layer_fg)          # 108dp square
     # Legacy (48dp) icon = the visible 72dp centre of the adaptive icon, in a circle.
     inner = full.crop((WORK // 6, WORK // 6, WORK - WORK // 6, WORK - WORK // 6))
@@ -167,20 +199,30 @@ def main() -> None:
         d = android / f"mipmap-{name}"
         d.mkdir(parents=True, exist_ok=True)
         legacy, layer = round(48 * k), round(108 * k)
-        round_icon.resize((legacy, legacy), Image.LANCZOS).save(d / "ic_launcher.png")
-        round_icon.resize((legacy, legacy), Image.LANCZOS).save(d / "ic_launcher_round.png")
-        layer_fg.resize((layer, layer), Image.LANCZOS).save(d / "ic_launcher_foreground.png")
-        layer_bg.resize((layer, layer), Image.LANCZOS).save(d / "ic_launcher_background.png")
-        mono_file = d / "ic_launcher_monochrome.png"
+        round_icon.resize((legacy, legacy), Image.LANCZOS).save(d / f"{prefix}.png")
+        round_icon.resize((legacy, legacy), Image.LANCZOS).save(d / f"{prefix}_round.png")
+        layer_fg.resize((layer, layer), Image.LANCZOS).save(d / f"{prefix}_foreground.png")
+        layer_bg.resize((layer, layer), Image.LANCZOS).save(d / f"{prefix}_background.png")
+        mono_file = d / f"{prefix}_monochrome.png"
         if mono is not None:
             mono.resize((layer, layer), Image.LANCZOS).save(mono_file)
         elif mono_file.exists():
             mono_file.unlink()
     anydpi = android / "mipmap-anydpi-v26"
     anydpi.mkdir(parents=True, exist_ok=True)
-    xml = ADAPTIVE_XML.format(mono=MONO_LINE if mono is not None else "")
-    (anydpi / "ic_launcher.xml").write_text(xml)
-    (anydpi / "ic_launcher_round.xml").write_text(xml)
+    xml = ADAPTIVE_XML.format(p=prefix, mono=MONO_LINE.format(p=prefix) if mono is not None else "")
+    (anydpi / f"{prefix}.xml").write_text(xml)
+    (anydpi / f"{prefix}_round.xml").write_text(xml)
+    return inner, round_icon
+
+
+def main() -> None:
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SOURCE
+    src2 = Path(sys.argv[2]) if len(sys.argv) > 2 else SECOND_SOURCE
+    if not src2.exists():
+        src2 = src  # no second picture: both choices show the first icon
+    inner, round_icon = build(src, "ic_launcher")
+    _, round_alt = build(src2, "ic_launcher_alt")
 
     inner.resize((512, 512), Image.LANCZOS).save(BRAND / "icon_512.png")
     inner.resize((1024, 1024), Image.LANCZOS).save(BRAND / "icon_1024.png")
@@ -189,7 +231,8 @@ def main() -> None:
                                        (128, 128), (256, 256)])
     APP_ASSETS.mkdir(parents=True, exist_ok=True)
     round_icon.resize((512, 512), Image.LANCZOS).save(APP_ASSETS / "app_logo.png")
-    print(f"icons written from {src}")
+    round_alt.resize((512, 512), Image.LANCZOS).save(APP_ASSETS / "app_logo_alt.png")
+    print(f"icons written from {src} and {src2}")
 
 
 if __name__ == "__main__":
