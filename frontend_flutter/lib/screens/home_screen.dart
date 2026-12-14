@@ -5,13 +5,13 @@ import 'components_guide_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../services/app_state.dart';
 import '../l10n/strings.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/app_logo.dart';
-import '../widgets/verdict_widgets.dart';
+import '../widgets/history_row.dart';
+import 'reference_photos_screen.dart';
 import 'about_screen.dart';
 import 'analytics_screen.dart';
 import 'bom_screen.dart';
@@ -39,25 +39,28 @@ class HomeScreen extends StatelessWidget {
     final t = context.tokens;
     final wide = MediaQuery.of(context).size.width >= 840;
 
+    void photoGo() => startComponentPhotoCheck(context, app);
+    void openBom() => _push(context, BomScreen(app: app, onOpen: onOpen));
     final quick = [
-      _QuickAction(Icons.qr_code_scanner_rounded, 'Scan code', 'Barcode or QR label',
-          () => onStart(VerifyStart.scan)),
-      _QuickAction(Icons.photo_camera_rounded, 'Photograph chip', 'Chip or whole PCB',
-          () => onStart(VerifyStart.photo)),
-      _QuickAction(Icons.add_a_photo_rounded, 'Photograph part', 'Motor, GPS, remote, gimbal...',
-          () => startComponentPhotoCheck(context, app)),
-      _QuickAction(Icons.keyboard_rounded, 'Type marking', 'As etched on the part',
-          () => onStart(VerifyStart.type)),
+      _QuickAction(Icons.qr_code_scanner_rounded, 'Scan code', 'Barcode / QR label',
+          () => onStart(VerifyStart.scan), const Color(0xFF0EA5E9)),
+      _QuickAction(Icons.memory_rounded, 'Photograph chip', 'Chip or whole PCB',
+          () => onStart(VerifyStart.photo), const Color(0xFF8B5CF6)),
+      _QuickAction(Icons.keyboard_rounded, 'Type marking', 'Chip or label text',
+          () => onStart(VerifyStart.type), const Color(0xFF14B8A6)),
+      _QuickAction(Icons.flight_rounded, 'Whole drone', 'Parts list or photos', openBom,
+          const Color(0xFFF97316)),
+      _QuickAction(Icons.burst_mode_rounded, 'Bulk photos', 'Gallery / Word file',
+          () => _push(context, BulkCheckScreen(app: app)), const Color(0xFFEC4899)),
+      _QuickAction(Icons.menu_book_rounded, 'Parts guide', 'What to check, by drone',
+          () => _push(context, ComponentsGuideScreen(app: app)), const Color(0xFF6366F1)),
     ];
 
-    void openBom() => _push(context, BomScreen(app: app, onOpen: onOpen));
     final tools = [
-      _Tool(Icons.flight_rounded, 'Drone BOM', openBom),
-      _Tool(Icons.menu_book_rounded, 'Parts guide',
-          () => _push(context, ComponentsGuideScreen(app: app))),
-      _Tool(Icons.burst_mode_rounded, 'Bulk photos', () => _push(context, BulkCheckScreen(app: app))),
       _Tool(Icons.list_alt_rounded, 'Chinese brands',
           () => _push(context, BrandsWatchlistScreen(app: app))),
+      _Tool(Icons.photo_library_rounded, 'Reference photos',
+          () => _push(context, ReferencePhotosScreen(app: app))),
       _Tool(Icons.manage_search_rounded, 'Catalogue', () => onTab(2)),
       _Tool(Icons.history_rounded, 'History', () => onTab(3)),
       _Tool(Icons.insights_rounded, 'Insights', () => onTab(4)),
@@ -77,29 +80,29 @@ class HomeScreen extends StatelessWidget {
 
     final left = <Widget>[
       _Hero(app: app),
+      const SizedBox(height: 14),
+      _TodayStrip(app: app),
       const SizedBox(height: 18),
       _SectionTitle('Start a check'),
       const SizedBox(height: 10),
-      LayoutBuilder(builder: (context, c) {
-        final cols = c.maxWidth >= 520 ? quick.length : 1;
-        if (cols == 1) {
-          return Column(children: [
-            for (final q in quick) Padding(padding: const EdgeInsets.only(bottom: 10),
-                child: _QuickTile(q, primary: q == quick.first)),
-          ]);
-        }
-        return Row(children: [
-          for (var i = 0; i < quick.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: _QuickTile(quick[i], primary: i == 0, vertical: true)),
-          ],
-        ]);
-      }),
+      _PhotoHero(onTap: photoGo),
       const SizedBox(height: 10),
-      _BomBanner(onTap: openBom),
+      LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth >= 620 ? 3 : 2;
+        return GridView.count(
+          crossAxisCount: cols, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10, crossAxisSpacing: 10,
+          childAspectRatio: cols == 3 ? 2.2 : 1.55,
+          children: [for (final q in quick) _QuickTile(q)],
+        );
+      }),
       if (app.activeInspectionId != null) ...[
         const SizedBox(height: 10),
         _InspectionStrip(app: app),
+      ],
+      if (!wide) ...[
+        const SizedBox(height: 18),
+        _RecentCard(app: app, onOpen: onOpen, onAll: () => onTab(3)),
       ],
       const SizedBox(height: 18),
       _SectionTitle('Tools'),
@@ -115,9 +118,11 @@ class HomeScreen extends StatelessWidget {
     ];
 
     final right = <Widget>[
+      if (wide) ...[
+        _RecentCard(app: app, onOpen: onOpen, onAll: () => onTab(3)),
+        const SizedBox(height: 18),
+      ],
       _CatalogueCard(app: app),
-      const SizedBox(height: 18),
-      _RecentCard(app: app, onOpen: onOpen, onAll: () => onTab(3)),
     ];
 
     if (wide) {
@@ -249,65 +254,141 @@ class _QuickAction {
   final IconData icon;
   final String title, caption;
   final VoidCallback onTap;
-  const _QuickAction(this.icon, this.title, this.caption, this.onTap);
+  final Color color;
+  const _QuickAction(this.icon, this.title, this.caption, this.onTap, this.color);
 }
 
+/// One check tile: coloured icon, name and a short hint.
 class _QuickTile extends StatelessWidget {
   final _QuickAction a;
-  final bool primary;
-  /// Icon above the text: used when three tiles share one row.
-  final bool vertical;
-  const _QuickTile(this.a, {this.primary = false, this.vertical = false});
+  const _QuickTile(this.a);
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final fg = primary ? Colors.white : t.ink;
-    final icon = Container(
-        width: 46, height: 46,
-        decoration: BoxDecoration(
-            color: primary ? Colors.white.withValues(alpha: 0.2) : t.accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14)),
-        child: Icon(a.icon, color: primary ? Colors.white : t.accent, size: 26));
-    final title = Text(context.tr(a.title), maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800));
-    final caption = Text(context.tr(a.caption), maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: primary ? Colors.white.withValues(alpha: 0.85) : t.ink2, fontSize: 12));
+    final c = t.tile(a.color);
     return Material(
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          gradient: primary ? t.heroGradient : null,
-          color: primary ? null : t.panel,
+          color: t.panel,
           borderRadius: BorderRadius.circular(20),
-          border: primary ? null : Border.all(color: t.rule),
+          border: Border.all(color: c.withValues(alpha: 0.35)),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [c.withValues(alpha: 0.16), t.panel]),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: a.onTap,
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: vertical
-                ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      icon,
-                      const Spacer(),
-                      Icon(Icons.arrow_outward_rounded, size: 20,
-                          color: primary ? Colors.white : t.silk),
-                    ]),
-                    const SizedBox(height: 14),
-                    title, const SizedBox(height: 2), caption,
-                  ])
-                : Row(children: [
-                    icon,
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [title, const SizedBox(height: 2), caption])),
-                    Icon(Icons.chevron_right_rounded, color: primary ? Colors.white : t.silk),
-                  ]),
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Container(
+                width: 38, height: 38,
+                decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(12),
+                    boxShadow: [BoxShadow(color: c.withValues(alpha: 0.35), blurRadius: 10,
+                        offset: const Offset(0, 3))]),
+                child: Icon(a.icon, color: Colors.white, size: 21)),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(context.tr(a.title), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: t.ink, fontSize: 14, fontWeight: FontWeight.w800)),
+                Text(context.tr(a.caption), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: t.ink2, fontSize: 11.5)),
+              ]),
+            ]),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The main action: photograph any part.
+class _PhotoHero extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PhotoHero({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: t.heroGradient,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [BoxShadow(color: t.accent.withValues(alpha: 0.30), blurRadius: 18,
+              offset: const Offset(0, 6))],
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+            child: Row(children: [
+              Container(
+                width: 58, height: 58,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.35))),
+                child: const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 30)),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(context.tr('Photograph a part'), style: const TextStyle(color: Colors.white,
+                    fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                Text(context.tr('Motor, GPS, remote, gimbal, propeller... checked on the phone'),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12.5)),
+              ])),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 30),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Today's checks at a glance (or the active inspection's).
+class _TodayStrip extends StatelessWidget {
+  final AppState app;
+  const _TodayStrip({required this.app});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final b = Theme.of(context).brightness;
+    final now = DateTime.now();
+    final insp = app.activeInspectionId;
+    final items = app.history.where((h) => insp != null && insp.isNotEmpty
+        ? h.inspectionId == insp
+        : h.at.year == now.year && h.at.month == now.month && h.at.day == now.day).toList();
+    final red = items.where((h) => historyBanner(h) == 'RED').length;
+    final doubt = items.where((h) => historyBanner(h) == 'YELLOW').length;
+    Widget stat(String v, String label, Color c) => Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(v, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: c, height: 1.1)),
+      Text(context.tr(label), maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11.5, color: t.ink2)),
+    ]));
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(color: t.panel, borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: t.rule)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(insp != null && insp.isNotEmpty
+            ? '${context.tr('INSPECTION')} ${app.activeInspectionNumber}'
+            : context.tr('TODAY'), style: dcovLabel(t.silk)),
+        const SizedBox(height: 8),
+        Row(children: [
+          stat('${items.length}', 'parts checked', t.accent),
+          Container(width: 1, height: 34, color: t.rule, margin: const EdgeInsets.symmetric(horizontal: 10)),
+          stat('$red', 'Chinese found', DcovColors.forBanner('RED', b)),
+          Container(width: 1, height: 34, color: t.rule, margin: const EdgeInsets.symmetric(horizontal: 10)),
+          stat('$doubt', 'doubtful', DcovColors.forBanner('YELLOW', b)),
+        ]),
+      ]),
     );
   }
 }
@@ -484,12 +565,9 @@ class _RecentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final b = Theme.of(context).brightness;
-    final items = app.history.take(5).toList();
-    final chineseFound = app.history.where((h) => h.result == 'chinese' || h.banner == 'RED').length;
-    final fmt = DateFormat('dd MMM, HH:mm');
+    final items = app.history.take(4).toList();
     return Card(child: Padding(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Expanded(child: _SectionTitle('Recent checks')),
@@ -497,14 +575,6 @@ class _RecentCard extends StatelessWidget {
               style: TextButton.styleFrom(minimumSize: const Size(40, 32)),
               onPressed: onAll, child: Text(context.tr('See all'))),
         ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: _MiniStat('${app.history.length}', 'checked on this device', t.accent)),
-          const SizedBox(width: 10),
-          Expanded(child: _MiniStat('$chineseFound', 'Chinese origin found',
-              DcovColors.forBanner('RED', b))),
-        ]),
-        const SizedBox(height: 8),
         if (items.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
@@ -516,86 +586,9 @@ class _RecentCard extends StatelessWidget {
             ])),
           )
         else
-          for (final h in items) Builder(builder: (context) {
-            final banner = h.banner.isNotEmpty ? h.banner
-                : h.result == 'chinese' ? 'RED' : h.result == 'non_chinese' ? 'GREEN'
-                : h.result == 'unknown_origin' ? 'YELLOW' : 'GREY';
-            final color = DcovColors.forBanner(banner, b);
-            return ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              onTap: () => onOpen(h.raw),
-              leading: Container(
-                width: 38, height: 38,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12)),
-                child: Icon(verdictIcon(banner), color: color, size: 22)),
-              title: Text(h.raw, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13.5,
-                      fontWeight: FontWeight.w600)),
-              subtitle: Text(
-                  '${h.componentName.isNotEmpty ? h.componentName : context.tr('No catalogue match')} · ${fmt.format(h.at)}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: t.ink2)),
-              trailing: Icon(Icons.chevron_right_rounded, color: t.silk),
-            );
-          }),
+          for (final h in items) HistoryRow(app: app, h: h,
+              onTap: h.method == 'component_photo' ? onAll : () => onOpen(h.raw)),
       ]),
     ));
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  final String value, label;
-  final Color color;
-  const _MiniStat(this.value, this.label, this.color);
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(14)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: color)),
-          Text(context.tr(label), maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: context.tokens.ink2)),
-        ]),
-      );
-}
-
-
-/// Wide call-to-action for the whole-drone (BOM) check.
-class _BomBanner extends StatelessWidget {
-  final VoidCallback onTap;
-  const _BomBanner({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      color: t.panel,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: t.accent.withValues(alpha: 0.5), width: 1.2)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Container(
-              width: 50, height: 50,
-              decoration: BoxDecoration(gradient: t.heroGradient, borderRadius: BorderRadius.circular(15)),
-              child: const Icon(Icons.flight_rounded, color: Colors.white, size: 28)),
-            const SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.tr('Check a whole drone'),
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(context.tr('Upload the parts list (BOM) and get a PASS / REVIEW / FAIL scorecard'),
-                  style: TextStyle(fontSize: 12, color: t.ink2, height: 1.3)),
-            ])),
-            Icon(Icons.chevron_right_rounded, color: t.silk),
-          ]),
-        ),
-      ),
-    );
   }
 }

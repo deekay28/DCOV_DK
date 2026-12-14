@@ -22,6 +22,9 @@ import '../models/models.dart';
 class LocalStore {
   static const _kBaseUrl = 'dcov.base_url';
   static const _kThemeMode = 'dcov.theme_mode'; // 'dark' | 'light' | 'system'
+  static const _kAccent = 'dcov.theme_accent'; // ARGB, 0 = default
+  static const _kCardTint = 'dcov.theme_card'; // ARGB, 0 = plain cards
+  static const _kTileStyle = 'dcov.theme_tiles'; // 'colourful' | 'theme'
   static const _kHistory = 'dcov.history';
   static const _kDeviceId = 'dcov.device_id';
   static const _kPendingScans = 'dcov.pending_scans';
@@ -146,6 +149,13 @@ class LocalStore {
 
   String get themeMode => _prefs.getString(_kThemeMode) ?? 'system';
   Future<void> setThemeMode(String v) => _prefs.setString(_kThemeMode, v);
+
+  int get themeAccent => _prefs.getInt(_kAccent) ?? 0;
+  Future<void> setThemeAccent(int v) => _prefs.setInt(_kAccent, v);
+  int get themeCardTint => _prefs.getInt(_kCardTint) ?? 0;
+  Future<void> setThemeCardTint(int v) => _prefs.setInt(_kCardTint, v);
+  String get tileStyle => _prefs.getString(_kTileStyle) ?? 'colourful';
+  Future<void> setTileStyle(String v) => _prefs.setString(_kTileStyle, v);
 
   String get deviceId {
     var id = _prefs.getString(_kDeviceId);

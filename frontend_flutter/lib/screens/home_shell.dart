@@ -90,7 +90,7 @@ class _HomeShellState extends State<HomeShell> {
       VerifyScreen(key: ValueKey('verify-$_verifySeed'), app: app,
           initialMarking: _pendingMarking, start: _pendingStart),
       CatalogScreen(app: app, onOpen: _openInVerify),
-      HistoryScreen(app: app),
+      HistoryScreen(app: app, onOpen: _openInVerify),
       DashboardScreen(app: app),
     ];
 

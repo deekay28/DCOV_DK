@@ -3,6 +3,7 @@ import 'device_import_screen.dart';
 import '../services/api_client.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/theme_picker.dart';
 import '../services/app_icon.dart';
 import '../widgets/app_logo.dart';
 import '../services/biometric.dart';
@@ -359,6 +360,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onSelectionChanged: (s) => app.setThemeMode(s.first),
                 ),
               ]),
+              const SizedBox(height: 14),
+              ThemeColourPicker(app: app),
               const SizedBox(height: 4),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

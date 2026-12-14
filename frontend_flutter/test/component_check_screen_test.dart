@@ -50,20 +50,32 @@ void main() {
     expect(find.textContaining('DOUBTFUL'), findsOneWidget);
     expect(find.textContaining('Make in India'), findsWidgets);
 
-    // The image-search card is at the top, with the one-tap Lens button.
+    // Verdict hero with the confidence bar, then the evidence.
+    expect(find.text('CONFIDENCE'), findsOneWidget);
+    expect(find.text('Evidence'), findsOneWidget);
+    // The image-search card, with the one-tap Lens button.
+    await tester.scrollUntilVisible(find.text('IMAGE SEARCH (GOOGLE LENS)'), 300,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('IMAGE SEARCH (GOOGLE LENS)'), findsOneWidget);
     expect(find.text('Yandex Images'), findsNothing);
 
     // The inspector used the Google app and reports what it showed.
+    await tester.scrollUntilVisible(find.text('Used the Google app instead?'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Used the Google app instead?'));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.ensureVisible(find.text('Listed as Chinese'));
+    await tester.scrollUntilVisible(find.text('Listed as Chinese'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Listed as Chinese'));
     await tester.pump();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
-    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 6000));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('CHINESE ORIGIN COMPONENT FOUND'), findsOneWidget);
+    // An inspector's image-search finding is proof.
+    expect(find.text('PROOF'), findsWidgets);
 
     await tester.runAsync(() async {
       final insp = await app.startLocalInspection(platform: 'Quad', serialNumber: 'X1');

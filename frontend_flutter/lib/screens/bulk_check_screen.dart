@@ -130,7 +130,7 @@ class _BulkCheckScreenState extends State<BulkCheckScreen> {
 
   Future<void> _saveAll() async {
     for (final it in _items) {
-      await widget.app.recordComponentCheck(it.analysis);
+      await widget.app.recordComponentCheck(it.analysis, photo: it.photo.bytes);
     }
     if (!mounted) return;
     setState(() => _saved = true);

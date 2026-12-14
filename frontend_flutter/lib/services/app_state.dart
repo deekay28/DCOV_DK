@@ -96,6 +96,11 @@ class AppState extends ChangeNotifier {
   Timer? _healthTimer;
   bool _syncing = false;
   String themeMode = 'system';
+  /// Theme colour (ARGB, 0 = default azure), card tint (0 = plain) and how
+  /// Home tiles are coloured ('colourful' or 'theme').
+  int themeAccent = 0;
+  int themeCardTint = 0;
+  String tileStyle = 'colourful';
   bool presentationMode = false;
   /// Launcher icon: 'default' (main) or 'alt' (second icon).
   String appIcon = 'default';
@@ -211,6 +216,10 @@ class AppState extends ChangeNotifier {
   AppState(this.store) {
     api = DcovApiClient(baseUrl: store.baseUrl);
     themeMode = store.themeMode;
+    themeAccent = store.themeAccent;
+    unawaited(_thumbDir());
+    themeCardTint = store.themeCardTint;
+    tileStyle = store.tileStyle;
     presentationMode = store.presentationMode;
     language = store.language;
     localInspections.addAll(LocalInspection.decodeList(store.localInspectionsJson));
@@ -665,6 +674,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setThemeColours({int? accent, int? cardTint, String? tiles}) async {
+    if (accent != null) {
+      themeAccent = accent;
+      await store.setThemeAccent(accent);
+    }
+    if (cardTint != null) {
+      themeCardTint = cardTint;
+      await store.setThemeCardTint(cardTint);
+    }
+    if (tiles != null) {
+      tileStyle = tiles;
+      await store.setTileStyle(tiles);
+    }
+    notifyListeners();
+  }
+
   Future<void> setThemeMode(String mode) async {
     themeMode = mode;
     await store.setThemeMode(mode);
@@ -871,7 +896,12 @@ class AppState extends ChangeNotifier {
   /// Reference photos that look like this one (best first), as look-alikes.
   Future<List<LookAlike>> lookAlikesFor(Float32List embedding) async {
     final lib = await references();
-    return [for (final (r, s) in lib.matches(embedding)) r.toLookAlike(s)];
+    final own = [for (final (r, s) in lib.matches(embedding)) r.toLookAlike(s)];
+    // Makers' product photos shipped with the app: only close matches count
+    // (studio photos of different products can score up to ~0.7).
+    final pack = await BuiltinReferences.load();
+    final builtin = [for (final (r, s) in pack.matches(embedding, max: 2)) r.toLookAlike(s)];
+    return [...own, ...builtin.where((b) => !own.any((o) => o.name.toLowerCase() == b.name.toLowerCase()))];
   }
 
   /// Saves [photo] as a reference photo of a known model.
@@ -999,10 +1029,34 @@ class AppState extends ChangeNotifier {
           imageFindingNote: imageNote, extraFindings: extra, lookAlikes: lookAlikes);
 
   /// Saves a component photo check to History (and the active inspection).
-  Future<HistoryEntry> recordComponentCheck(ComponentAnalysis a) async {
+  // --------------------------------------------- history photo thumbs -- //
+  /// Folder for small photos of checked parts (History and Home show them).
+  Directory? historyThumbDir;
+  Future<Directory?> _thumbDir() async {
+    if (historyThumbDir != null) return historyThumbDir;
+    try {
+      final d = Directory('${(await getApplicationDocumentsDirectory()).path}/history_thumbs');
+      await d.create(recursive: true);
+      return historyThumbDir = d;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The photo thumbnail of a history entry, or null.
+  File? historyThumb(HistoryEntry h) {
+    final d = historyThumbDir;
+    if (d == null || h.clientUuid.isEmpty) return null;
+    final f = File('${d.path}/${h.clientUuid}.jpg');
+    return f.existsSync() ? f : null;
+  }
+
+  Future<HistoryEntry> recordComponentCheck(ComponentAnalysis a, {Uint8List? photo}) async {
     recordActivity();
     final v = a.verdict;
+    final key = a.findings.where((f) => f.level != 'info').firstOrNull;
     final entry = HistoryEntry(
+      remarks: '${v.confidenceLabel}${key == null ? '' : ': ${key.title}'}',
       at: DateTime.now(), raw: a.label, normalized: normalizePart(a.label),
       result: v.result == 'chinese' ? 'chinese' : 'unknown_origin',
       method: 'component_photo', score: 0,
@@ -1011,6 +1065,13 @@ class AppState extends ChangeNotifier {
       operator: currentOperator, inspectionId: activeInspectionId ?? '',
       clientUuid: _uuid.v4(),
     );
+    if (photo != null) {
+      final d = await _thumbDir();
+      final jpg = d == null ? null : await thumbnailJpeg(photo, maxSide: 240);
+      if (d != null && jpg != null) {
+        await File('${d.path}/${entry.clientUuid}.jpg').writeAsBytes(jpg, flush: true);
+      }
+    }
     history.insert(0, entry);
     if (history.length > 2000) history.removeRange(2000, history.length);
     await store.saveHistory(history);

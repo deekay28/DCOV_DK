@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.9.0 (build 14) - New look, theme colours, built-in reference photos, stricter verdicts
+
+- **New Home:** a Today summary (parts checked, Chinese found, doubtful; or the active
+  inspection's), a large "Photograph a part" button, six coloured check tiles (scan, chip
+  photo, type marking, whole drone, bulk photos, parts guide) and recent checks with photos.
+- **Theme colours (Settings > Appearance):** pick the theme colour (9 presets or any colour),
+  the card colour (plain, theme colour, 6 tints or any colour) and whether Home tiles are
+  colourful or all in the theme colour. Red, green and amber stay reserved for verdicts.
+- **Photo check in 3 steps:** take up to three photos (front, back, label / serial) with tips;
+  text is read from all of them and every photo is compared with the reference photos.
+- **New result screen:** big verdict with a confidence bar (Doubt / Strong indication / Proof),
+  your photo next to the closest Chinese model with the match %, and graded evidence
+  (PROOF / STRONG / DOUBT / INFO, with where each came from). The extra checks (image search,
+  text, same design, web search, part guide) are in folding cards below.
+- **Built-in reference photos:** 413 Chinese products (1,187 photos) from the makers' own pages
+  (BetaFPV, RadioMaster, Holybro, Caddx / Walksnail, RunCam, Diatone, GEPRC, Gemfan, HQProp...)
+  are compared on the phone with no network. Only matches of 80% or more count.
+- **Stricter verdicts (two-signal rule):** anything read on the item, in the catalogue or decided
+  by the inspector is proof. A photo match, image search or web search alone is a strong
+  indication ("LIKELY CHINESE - CONFIRM WITH A SECOND CHECK"); red needs two different kinds
+  that agree. Indications that point both ways give "DOUBTFUL - CHECKS DISAGREE".
+  A photo never gives green.
+- **History:** search, filter chips (Chinese, Doubtful, Non-Chinese, Not found, Photos), photo
+  thumbnails, verdict chips and the confidence / key finding as a remark.
+- **Inspection PDF:** overall PASS / REVIEW / FAIL, a results chart, each item with its photo,
+  evidence and the action required, then all checks. Every PDF now carries a report number
+  and a content fingerprint on each page.
+- **Reference photo packs** shared between phones carry a checksum; importing one needs an
+  administrator or database-manager sign-in, and a damaged or changed pack is refused.
+- Not done: the offline FCC ID table (the FCC's grantee list could not be downloaded here);
+  the FCC ID button still looks the ID up online.
+
 ## 1.8.1 (build 13) - Fixes: PDF columns, History remarks, web search switch
 
 - **PDF reports:** columns are now sized to their content, so short labels like DOUBTFUL or

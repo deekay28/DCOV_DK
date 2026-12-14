@@ -1,117 +1,137 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import '../services/app_state.dart';
+
 import '../l10n/strings.dart';
+import '../models/models.dart';
+import '../services/app_state.dart';
 import '../services/pdf_reports.dart';
 import '../theme/dcov_theme.dart';
+import '../widgets/history_row.dart';
 import '../widgets/report_meta_dialog.dart';
-import '../widgets/verdict_widgets.dart';
 
-class HistoryScreen extends StatelessWidget {
+/// Every check made on this phone, newest first, with filters.
+class HistoryScreen extends StatefulWidget {
   final AppState app;
-  const HistoryScreen({super.key, required this.app});
+  final void Function(String marking)? onOpen;
+  const HistoryScreen({super.key, required this.app, this.onOpen});
+
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  String _filter = 'all';
+  final _search = TextEditingController();
+
+  static const _filters = [
+    ('all', 'All'), ('RED', 'Chinese'), ('YELLOW', 'Doubtful'),
+    ('GREEN', 'Non-Chinese'), ('GREY', 'Not found'), ('photo', 'Photos'),
+  ];
+
+  bool _keep(HistoryEntry h) {
+    if (_filter == 'photo' && h.method != 'component_photo') return false;
+    if (_filter != 'all' && _filter != 'photo' && historyBanner(h) != _filter) return false;
+    final q = _search.text.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return '${h.raw} ${h.componentName} ${h.remarks} ${h.operator}'.toLowerCase().contains(q);
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final app = widget.app;
     final t = context.tokens;
-    final items = app.history;
-    final fmt = DateFormat('MM-dd HH:mm');
+    final all = app.history;
+    final items = all.where(_keep).toList();
     final pending = app.pendingSyncCount;
+    int count(String f) => f == 'all' ? all.length
+        : f == 'photo' ? all.where((h) => h.method == 'component_photo').length
+        : all.where((h) => historyBanner(h) == f).length;
 
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.all(16),
-        child: Card(child: Padding(padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('INSPECTION HISTORY \u2014 THIS DEVICE', style: dcovLabel(t.silk)),
-            const SizedBox(height: 8),
-            Text(
-              app.isLoggedIn
-                  ? (pending > 0
-                      ? '$pending scan(s) captured offline are waiting to sync to the server.'
-                      : 'Every scan on this device is recorded here, and mirrored to the '
-                        'server audit trail when signed in and online.')
-                  : 'Sign in to sync scans to the server audit trail. Until then, '
-                    'history stays on this device only.',
-              style: TextStyle(fontSize: 12.5, color: t.ink2)),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              // Was `Row(children: [OutlinedButton(...)])` - a single-child
-              // Row serving no layout purpose, and the same bug family as
-              // the earlier VERIFY button crash: this Column's
-              // crossAxisAlignment: start gives the Row unbounded height
-              // (Column's normal main-axis passthrough), and a lone
-              // non-Expanded Row child inherits that unbounded height
-              // alongside loose width - OutlinedButton's internal minimum-
-              // height ConstrainedBox can't resolve against an unbounded
-              // incoming constraint. Align has no such failure mode: it
-              // sizes itself to its child regardless of how loose/unbounded
-              // its own incoming constraints are, so it's a strict
-              // improvement here even setting the crash aside - this Row
-              // never had more than one child to lay out in the first place.
-              child: Wrap(spacing: 8, children: [
-                OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                    onPressed: items.isEmpty ? null : () async {
-                      final meta = await askReportMeta(context, app, subjectLabel: 'Drone / item ID');
-                      if (meta == null) return;
-                      final bytes = await buildHistoryPdf(items, meta, logoVariant: app.appIcon);
-                      await sharePdf(bytes, 'TrishaktiKavach_history');
-                    },
-                    icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                    label: Text(context.tr('EXPORT PDF'))),
-                OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                    onPressed: items.isEmpty ? null : () => app.clearHistory(),
-                    child: const Text('CLEAR')),
-              ]),
-            ),
-          ]),
-        )),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Row(children: [
+          Expanded(child: TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(isDense: true,
+                prefixIcon: const Icon(Icons.search_rounded),
+                hintText: context.tr('Search marking, part or remark')),
+          )),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(
+            tooltip: context.tr('EXPORT PDF'),
+            onPressed: items.isEmpty ? null : () async {
+              final meta = await askReportMeta(context, app, subjectLabel: 'Drone / item ID');
+              if (meta == null) return;
+              final bytes = await buildHistoryPdf(items, meta, logoVariant: app.appIcon);
+              await sharePdf(bytes, 'TrishaktiKavach_history');
+            },
+            icon: const Icon(Icons.picture_as_pdf_rounded)),
+          PopupMenuButton<String>(
+            onSelected: (v) async {
+              if (v != 'clear') return;
+              final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+                title: Text(c.tr('Clear history on this phone?')),
+                content: Text(c.tr('Checks already synced to the server stay there.')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.tr('CANCEL'))),
+                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('CLEAR')),
+                ]));
+              if (ok == true) await app.clearHistory();
+            },
+            itemBuilder: (_) => [const PopupMenuItem(value: 'clear', child: Text('Clear history'))],
+          ),
+        ]),
+      ),
+      SizedBox(
+        height: 48,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          children: [
+            for (final (k, label) in _filters)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text('${context.tr(label)} ${count(k)}'),
+                  selected: _filter == k,
+                  onSelected: (_) => setState(() => _filter = k),
+                ),
+              ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 2, 18, 4),
+        child: Text(
+          app.isLoggedIn
+              ? (pending > 0 ? '$pending ${context.tr('check(s) waiting to sync to the server.')}'
+                  : context.tr('Checks are kept on this phone and copied to the server audit trail.'))
+              : context.tr('Checks are kept on this phone only.'),
+          style: TextStyle(fontSize: 11.5, color: t.silk)),
       ),
       Expanded(child: items.isEmpty
-          ? Center(child: Text('Nothing verified yet on this device', style: TextStyle(color: t.ink2)))
+          ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.inventory_2_outlined, color: t.silk, size: 40),
+              const SizedBox(height: 8),
+              Text(all.isEmpty ? context.tr('Nothing verified yet on this device')
+                  : context.tr('No checks match this filter'), style: TextStyle(color: t.ink2)),
+            ]))
           : ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
               itemCount: items.length,
               separatorBuilder: (_, __) => Divider(color: t.rule, height: 1),
               itemBuilder: (_, i) {
                 final h = items[i];
-                final banner = h.banner.isNotEmpty ? h.banner :
-                    h.result == 'chinese' ? 'RED' :
-                    h.result == 'non_chinese' ? 'GREEN' :
-                    h.result == 'unknown_origin' ? 'YELLOW' : 'GREY';
-                final color = DcovColors.forBanner(banner, Theme.of(context).brightness);
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Container(width: 38, height: 38,
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12)),
-                      child: Icon(verdictIcon(banner), color: color, size: 22)),
-                  title: Text(h.raw, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13.5)),
-                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(
-                        h.method == 'none' || h.score == 0
-                            ? '${h.componentName.isNotEmpty ? h.componentName : 'Not in catalogue'} \u00b7 ${h.mode}'
-                            : '${h.componentName.isNotEmpty ? h.componentName : 'no catalogue match'} \u00b7 '
-                              '${h.method} \u00b7 ${h.score.toStringAsFixed(0)}% \u00b7 ${h.mode}',
-                        style: TextStyle(fontSize: 11.5, color: t.ink2)),
-                    if (h.remarks.isNotEmpty)
-                      Text(h.remarks, style: TextStyle(fontSize: 11.5, color: color,
-                          fontWeight: FontWeight.w600)),
-                  ]),
-                  trailing: Column(mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(fmt.format(h.at),
-                        style: TextStyle(fontFamily: 'RobotoMono', fontSize: 11, color: t.silk)),
-                    const SizedBox(height: 2),
-                    Text(h.status == 'online_verified' ? 'SERVER'
-                        : h.status == 'pending_sync' ? 'PENDING' : 'LOCAL',
-                        style: TextStyle(fontFamily: 'RobotoMono', fontSize: 9.5,
-                            letterSpacing: 1, color: t.ink2)),
-                  ]),
-                );
+                return HistoryRow(app: app, h: h, showStatus: true,
+                    onTap: h.method == 'component_photo' || widget.onOpen == null
+                        ? null : () => widget.onOpen!(h.raw));
               },
             )),
     ]);

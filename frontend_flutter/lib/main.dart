@@ -15,6 +15,13 @@ Future<void> main() async {
   runApp(DcovApp(app: app));
 }
 
+/// Card tint from the settings: 0 plain, 1 the theme colour, else a colour.
+Color? _cardTint(AppState app) => switch (app.themeCardTint) {
+      0 => null,
+      1 => Color(app.themeAccent == 0 ? 0xFF2563EB : app.themeAccent),
+      final v => Color(v),
+    };
+
 class DcovApp extends StatelessWidget {
   final AppState app;
   const DcovApp({super.key, required this.app});
@@ -26,8 +33,12 @@ class DcovApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Trishakti Kavach',
         debugShowCheckedModeBanner: false,
-        theme: DcovTheme.light(),
-        darkTheme: DcovTheme.dark(),
+        theme: DcovTheme.light(accent: app.themeAccent == 0 ? null : Color(app.themeAccent),
+            cardTint: _cardTint(app),
+            colourfulTiles: app.tileStyle != 'theme'),
+        darkTheme: DcovTheme.dark(accent: app.themeAccent == 0 ? null : Color(app.themeAccent),
+            cardTint: _cardTint(app),
+            colourfulTiles: app.tileStyle != 'theme'),
         themeMode: app.themeMode == 'light'
             ? ThemeMode.light
             : app.themeMode == 'dark'

@@ -89,18 +89,9 @@ class LocalInspectionDetail extends StatelessWidget {
     final meta = await askReportMeta(context, app, subjectLabel: 'Drone / item ID',
         subject: [insp.platform, insp.serialNumber].where((s) => s.isNotEmpty).join(' '));
     if (meta == null) return;
-    final r = buildInspectionReport(number: insp.number, label: insp.label,
-        details: _details(), checks: checks);
-    final red = checks.where((h) => bannerOf(h) == 'RED').length;
-    final withVerdict = TableReport(
-      title: r.title, summary: r.summary, details: r.details, stats: r.stats, tables: r.tables,
-      verdict: insp.status == 'escalated'
-          ? ('RED', 'ESCALATED', 'Signed off as escalated: Chinese-origin or unresolved parts found.')
-          : insp.status == 'completed'
-              ? ('GREEN', 'COMPLETED', red == 0 ? 'No Chinese-origin part found.'
-                  : '$red Chinese-origin finding(s) recorded.')
-              : ('GREY', 'OPEN', 'Not yet signed off.'),
-    );
+    final withVerdict = buildInspectionReport(number: insp.number, label: insp.label,
+        details: _details(), checks: checks, status: insp.status,
+        photoOf: (h) => app.historyThumb(h)?.readAsBytesSync());
     final bytes = await buildTablePdf(withVerdict, meta, logoVariant: app.appIcon);
     await sharePdf(bytes, 'TrishaktiKavach_${insp.number}');
   }

@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
@@ -52,6 +55,23 @@ class CheckRecord {
 
 final _fmt = DateFormat('dd MMM yyyy, HH:mm');
 
+/// Report number and content fingerprint, printed on every page.
+class ReportIdent {
+  final String number, fingerprint;
+  const ReportIdent(this.number, this.fingerprint);
+
+  /// [content]: the report's data as text. The same data always gives the
+  /// same fingerprint, so a copy whose figures were edited can be spotted by
+  /// making the report again from the phone.
+  factory ReportIdent.make(String content, {DateTime? at}) {
+    final t = at ?? DateTime.now();
+    final h = sha256.convert(utf8.encode(content)).toString();
+    final r = math.Random().nextInt(0xFFFF).toRadixString(16).toUpperCase().padLeft(4, '0');
+    return ReportIdent('TK-${DateFormat('yyMMdd-HHmm').format(t)}-$r',
+        '${h.substring(0, 4)}-${h.substring(4, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}'.toUpperCase());
+  }
+}
+
 /// The built-in PDF fonts only cover Latin-1: map common symbols, drop the rest.
 String _s(String v) {
   final t = v
@@ -97,7 +117,7 @@ Future<pw.MemoryImage?> _logo(String variant) async {
   }
 }
 
-pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime at) {
+pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime at, [ReportIdent? id]) {
   return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
     pw.Container(
       padding: const pw.EdgeInsets.all(14),
@@ -114,6 +134,9 @@ pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime 
           pw.Text(_s(title), style: pw.TextStyle(color: PdfColors.white, fontSize: 12,
               fontWeight: pw.FontWeight.bold)),
           pw.Text(_fmt.format(at), style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 9)),
+          if (id != null)
+            pw.Text('No. ${id.number}', style: pw.TextStyle(color: PdfColors.white, fontSize: 9,
+                fontWeight: pw.FontWeight.bold)),
         ]),
       ]),
     ),
@@ -171,12 +194,17 @@ pw.Widget _signatures(ReportMeta meta) => pw.Column(crossAxisAlignment: pw.Cross
       ]),
     ]);
 
-pw.Widget _footer(pw.Context ctx) => pw.Container(
-    alignment: pw.Alignment.centerRight,
+pw.Widget Function(pw.Context) _footerFor(ReportIdent id) => (ctx) => pw.Container(
     margin: const pw.EdgeInsets.only(top: 8),
-    child: pw.Text('$kAppName - screening support only; a green result is not a clearance.   '
-        'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
-        style: const pw.TextStyle(fontSize: 7.5, color: _ink2)));
+    padding: const pw.EdgeInsets.only(top: 4),
+    decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _rule, width: 0.5))),
+    child: pw.Row(children: [
+      pw.Expanded(child: pw.Text('Report ${id.number}  -  content fingerprint ${id.fingerprint}  -  '
+          '$kAppName: screening support only; a green result is not a clearance.',
+          style: const pw.TextStyle(fontSize: 7, color: _ink2))),
+      pw.Text('Page ${ctx.pageNumber} of ${ctx.pagesCount}',
+          style: pw.TextStyle(fontSize: 7.5, color: _ink2, fontWeight: pw.FontWeight.bold)),
+    ]));
 
 /// Column widths from the content: a column is never narrower than its
 /// longest word (so "DOUBTFUL" or "CHINESE" never breaks mid-word), and long
@@ -237,13 +265,14 @@ Future<Uint8List> buildCheckPdf(CheckRecord c, ReportMeta meta, {String logoVari
     ('Scan id', c.scanId),
     ('Checked at', _fmt.format(c.at)),
   ].where((e) => e.$2.trim().isNotEmpty).toList();
+  final id = ReportIdent.make(jsonEncode([c.marking, c.banner, c.headline, c.explanation, for (final r in rows) [r.$1, r.$2]]));
   doc.addPage(pw.MultiPage(
     theme: _theme(),
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(32),
-    footer: _footer,
+    footer: _footerFor(id),
     build: (ctx) => [
-      _header('Component Check Report', logo, meta, c.at),
+      _header('Component Check Report', logo, meta, c.at, id),
       pw.SizedBox(height: 14),
       _verdictBox(c.banner, c.headline, c.explanation),
       if (c.action.isNotEmpty) ...[
@@ -274,13 +303,14 @@ Future<Uint8List> buildBomPdf(BomReport r, ReportMeta meta, {String logoVariant 
     ('Origin unknown', '${r.unknown}', 'YELLOW'),
     ('Not in catalogue', '${r.notFound}', null),
   ];
+  final id = ReportIdent.make(jsonEncode([r.ratingLabel, r.total, r.chinese, for (final x in r.results) [x.line.marking, x.componentName, x.verdict.headline]]));
   doc.addPage(pw.MultiPage(
     theme: _theme(),
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(32),
-    footer: _footer,
+    footer: _footerFor(id),
     build: (ctx) => [
-      _header('Drone BOM Compliance Scorecard', logo, meta, r.at),
+      _header('Drone BOM Compliance Scorecard', logo, meta, r.at, id),
       pw.SizedBox(height: 14),
       _verdictBox(r.ratingBanner, 'RATING: ${r.ratingLabel}', r.ratingReason),
       pw.SizedBox(height: 10),
@@ -344,13 +374,14 @@ Future<Uint8List> buildHistoryPdf(List<HistoryEntry> items, ReportMeta meta,
       : h.result == 'chinese' ? 'RED' : h.result == 'non_chinese' ? 'GREEN'
       : h.result == 'unknown_origin' ? 'YELLOW' : 'GREY';
   final red = items.where((h) => banner(h) == 'RED').length;
+  final id = ReportIdent.make(jsonEncode([for (final h in items) [h.at.toIso8601String(), h.raw, h.componentName, h.banner, h.result, h.remarks, h.operator]]));
   doc.addPage(pw.MultiPage(
     theme: _theme(),
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(32),
-    footer: _footer,
+    footer: _footerFor(id),
     build: (ctx) => [
-      _header('Inspection Log (this device)', logo, meta, DateTime.now()),
+      _header('Inspection Log (this device)', logo, meta, DateTime.now(), id),
       pw.SizedBox(height: 12),
       pw.Text('${items.length} checks, $red Chinese-origin findings.',
           style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
@@ -410,9 +441,98 @@ class TableReport {
   final (String, String, String)? verdict; // banner, headline, sub
   /// Optional photo of the item (JPEG/PNG bytes), shown under the verdict.
   final Uint8List? photo;
+  /// Per-item cards: photo, result, evidence and the action required.
+  final List<ReportItem> items;
+  /// Bar chart (label, value, banner) under the stats.
+  final List<(String, int, String)> chart;
   const TableReport({required this.title, this.summary = const [], this.details = const [],
-      this.stats = const [], this.tables = const [], this.verdict, this.photo});
+      this.stats = const [], this.tables = const [], this.verdict, this.photo,
+      this.items = const [], this.chart = const []});
 }
+
+/// One checked item in a report.
+class ReportItem {
+  final Uint8List? photo;
+  final String title, subtitle, banner, result, evidence, action;
+  const ReportItem({this.photo, required this.title, this.subtitle = '', required this.banner,
+      required this.result, this.evidence = '', this.action = ''});
+}
+
+/// What to do about an item with this banner.
+String actionFor(String banner) => switch (banner) {
+      'RED' => 'Do not fit. Quarantine the part, record it and inform the supplier.',
+      'YELLOW' => 'Confirm origin before fitting: supplier certificate, image search, open and check the boards.',
+      'GREEN' => 'None. Keep the certificate of origin on file.',
+      _ => 'Not in the catalogue: check it online or add it to the catalogue.',
+    };
+
+pw.Widget _chart(List<(String, int, String)> bars) {
+  final max = bars.fold<int>(1, (a, b) => b.$2 > a ? b.$2 : a);
+  return pw.Container(
+    padding: const pw.EdgeInsets.all(10),
+    decoration: pw.BoxDecoration(border: pw.Border.all(color: _rule, width: 0.6),
+        borderRadius: pw.BorderRadius.circular(6)),
+    child: pw.Column(children: [
+      for (final b in bars) pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
+        child: pw.Row(children: [
+          pw.SizedBox(width: 95, child: pw.Text(_s(b.$1), style: const pw.TextStyle(fontSize: 8.5))),
+          pw.Expanded(child: pw.LayoutBuilder(builder: (ctx, c) => pw.Row(children: [
+            pw.Container(width: ((c?.maxWidth ?? 300) - 30) * b.$2 / max + 2, height: 10,
+                decoration: pw.BoxDecoration(color: _bannerColor(b.$3),
+                    borderRadius: pw.BorderRadius.circular(2))),
+            pw.SizedBox(width: 4),
+            pw.Text('${b.$2}', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
+          ]))),
+        ]),
+      ),
+    ]),
+  );
+}
+
+pw.Widget _itemCard(ReportItem it) => pw.Container(
+      margin: const pw.EdgeInsets.only(bottom: 6),
+      padding: const pw.EdgeInsets.all(6),
+      decoration: pw.BoxDecoration(
+          border: pw.Border(left: pw.BorderSide(color: _bannerColor(it.banner), width: 3),
+              top: const pw.BorderSide(color: _rule, width: 0.5),
+              bottom: const pw.BorderSide(color: _rule, width: 0.5),
+              right: const pw.BorderSide(color: _rule, width: 0.5))),
+      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.SizedBox(width: 62, height: 62, child: it.photo == null
+            ? pw.Container(color: const PdfColor.fromInt(0xFFF3F5FA),
+                alignment: pw.Alignment.center,
+                child: pw.Text('no photo', style: const pw.TextStyle(fontSize: 7, color: _ink2)))
+            : pw.Image(pw.MemoryImage(it.photo!), fit: pw.BoxFit.cover)),
+        pw.SizedBox(width: 8),
+        pw.Expanded(flex: 3, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Row(children: [
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              decoration: pw.BoxDecoration(color: _bannerColor(it.banner),
+                  borderRadius: pw.BorderRadius.circular(3)),
+              child: pw.Text(_s(it.result), style: pw.TextStyle(fontSize: 7.5, color: PdfColors.white,
+                  fontWeight: pw.FontWeight.bold))),
+            pw.SizedBox(width: 6),
+            pw.Expanded(child: pw.Text(_s(it.title), style: pw.TextStyle(fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold))),
+          ]),
+          if (it.subtitle.isNotEmpty)
+            pw.Text(_s(it.subtitle), style: const pw.TextStyle(fontSize: 7.5, color: _ink2)),
+          if (it.evidence.isNotEmpty) ...[
+            pw.SizedBox(height: 2),
+            pw.Text(_s(it.evidence), style: const pw.TextStyle(fontSize: 8)),
+          ],
+        ])),
+        pw.SizedBox(width: 8),
+        pw.Expanded(flex: 2, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text('ACTION REQUIRED', style: pw.TextStyle(fontSize: 6.5, color: _bannerColor(it.banner),
+              fontWeight: pw.FontWeight.bold, letterSpacing: 0.8)),
+          pw.Text(_s(it.action.isEmpty ? actionFor(it.banner) : it.action),
+              style: const pw.TextStyle(fontSize: 8)),
+        ])),
+      ]),
+    );
 
 String _resultBanner(String v) => switch (v) {
       'CHINESE' => 'RED',
@@ -424,14 +544,15 @@ String _resultBanner(String v) => switch (v) {
 Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVariant = 'default'}) async {
   final logo = await _logo(logoVariant);
   final doc = pw.Document(title: r.title, author: kAppName);
+  final id = ReportIdent.make(jsonEncode([r.title, r.summary, [for (final d in r.details) [d.$1, d.$2]], [for (final t in r.tables) [t.heading, t.headers, t.rows]], [for (final it in r.items) [it.title, it.result, it.evidence, it.action]], r.verdict?.$2 ?? '']));
   doc.addPage(pw.MultiPage(
     theme: _theme(),
     pageFormat: r.tables.any((t) => t.headers.length > 6)
         ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(32),
-    footer: _footer,
+    footer: _footerFor(id),
     build: (ctx) => [
-      _header(r.title, logo, meta, DateTime.now()),
+      _header(r.title, logo, meta, DateTime.now(), id),
       pw.SizedBox(height: 12),
       if (r.verdict != null) ...[
         _verdictBox(r.verdict!.$1, r.verdict!.$2, r.verdict!.$3),
@@ -474,6 +595,14 @@ Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVari
             ]),
           )),
         ]),
+      ],
+      if (r.chart.isNotEmpty) ...[
+        _section('Results at a glance'),
+        _chart(r.chart),
+      ],
+      if (r.items.isNotEmpty) ...[
+        _section('Items checked'),
+        for (final it in r.items) _itemCard(it),
       ],
       for (final t in r.tables) ...[
         _section(t.heading),
@@ -543,13 +672,14 @@ Future<Uint8List> buildBulkPdf(List<BulkReportRow> rows, ReportMeta meta,
   final red = rows.where((r) => r.banner == 'RED').length;
   final doubt = rows.where((r) => r.headline.startsWith('DOUBTFUL')).length;
   final doc = pw.Document(title: title, author: kAppName);
+  final id = ReportIdent.make(jsonEncode([title, for (final r in rows) [r.source, r.item, r.type, r.headline, r.finding]]));
   doc.addPage(pw.MultiPage(
     theme: _theme(),
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(32),
-    footer: _footer,
+    footer: _footerFor(id),
     build: (ctx) => [
-      _header(title, logo, meta, DateTime.now()),
+      _header(title, logo, meta, DateTime.now(), id),
       pw.SizedBox(height: 12),
       _verdictBox(red > 0 ? 'RED' : 'YELLOW',
           red > 0 ? '$red OF ${rows.length} ITEMS FLAGGED CHINESE' : 'NO ITEM PROVEN CHINESE - NOT A CLEARANCE',

@@ -24,13 +24,15 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Start a check'), findsOneWidget);
+    expect(find.text('Photograph a part'), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
     await tester.tap(find.text('Scan code'));
     expect(started, VerifyStart.scan);
     await tester.tap(find.text('Type marking'));
     expect(started, VerifyStart.type);
 
     final present = find.text('Present');
-    await tester.ensureVisible(present);
+    await tester.scrollUntilVisible(present, 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(present);
     await tester.pump();

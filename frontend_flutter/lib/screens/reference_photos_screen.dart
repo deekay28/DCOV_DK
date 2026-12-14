@@ -7,6 +7,7 @@ import '../services/app_state.dart';
 import '../services/pdf_reports.dart';
 import '../services/visual_match.dart';
 import '../theme/dcov_theme.dart';
+import 'brands_watchlist_screen.dart';
 
 /// Photos of known (mostly Chinese) models. Every component photo is compared
 /// with them on the phone; a close match flags the item as a look-alike.
@@ -64,6 +65,11 @@ class _ReferencePhotosScreenState extends State<ReferencePhotosScreen> {
   }
 
   Future<void> _import() async {
+    if (!await ensureWatchlistRights(context, widget.app, why: 'Imported reference photos decide '
+        'which parts are flagged as look-alikes. Sign in as an administrator or database manager '
+        '(an offline account on this phone works).') || !mounted) {
+      return;
+    }
     final r = await FilePicker.platform.pickFiles(
         type: FileType.custom, allowedExtensions: const ['zip'], withData: true);
     final bytes = r?.files.single.bytes;

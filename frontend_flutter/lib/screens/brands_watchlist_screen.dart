@@ -161,12 +161,16 @@ class _BrandTile extends StatelessWidget {
 }
 
 /// Asks for an administrator / database manager sign-in when needed.
-Future<bool> _ensureWatchlistRights(BuildContext context, AppState app) async {
+Future<bool> _ensureWatchlistRights(BuildContext context, AppState app) =>
+    ensureWatchlistRights(context, app);
+
+/// Asks for an administrator or database-manager sign-in when needed.
+Future<bool> ensureWatchlistRights(BuildContext context, AppState app, {String? why}) async {
   if (app.canEditWatchlist) return true;
   final go = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
     icon: const Icon(Icons.lock_rounded),
     title: Text(c.tr('Sign-in needed')),
-    content: Text(c.tr('Removing or restoring watchlist entries changes what is flagged as Chinese. '
+    content: Text(c.tr(why ?? 'Removing or restoring watchlist entries changes what is flagged as Chinese. '
         'Sign in as an administrator or database manager (an offline account on this phone works).')),
     actions: [
       TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.tr('CANCEL'))),
@@ -179,7 +183,7 @@ Future<bool> _ensureWatchlistRights(BuildContext context, AppState app) async {
   if (!context.mounted) return false;
   if (!app.canEditWatchlist) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr(
-        'Only an administrator or database manager can remove watchlist entries.'))));
+        'Only an administrator or database manager can do this.'))));
     return false;
   }
   return true;

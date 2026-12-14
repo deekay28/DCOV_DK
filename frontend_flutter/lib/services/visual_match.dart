@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
@@ -145,7 +146,9 @@ class ReferencePhoto {
   final String id, brand, model, company, country, origin, typeId, note, addedBy, version;
   final DateTime addedAt;
   final Float32List embedding;
-  ReferencePhoto({required this.id, required this.brand, this.model = '', this.company = '',
+  /// Shipped with the app (makers' product photos), not added on the phone.
+  final bool builtIn;
+  ReferencePhoto({this.builtIn = false, required this.id, required this.brand, this.model = '', this.company = '',
       this.country = '', this.origin = 'chinese', this.typeId = '', this.note = '',
       this.addedBy = '', this.version = kEmbedderVersion, required this.addedAt,
       required this.embedding});
@@ -177,7 +180,8 @@ class ReferencePhoto {
   }
 
   LookAlike toLookAlike(double score) => LookAlike(brand: brand, model: model, company: company,
-      country: country, origin: origin, score: score, refId: id);
+      country: country, origin: origin, score: score, refId: id, typeId: typeId,
+      source: builtIn ? 'builtin' : 'library');
 }
 
 /// Reference photos kept in the app's own folder: index.json + thumbs/.
@@ -235,19 +239,35 @@ class ReferenceLibrary {
     return out.take(max).toList();
   }
 
-  /// A .zip with the index and thumbnails, to copy the library to other phones.
+  /// Checksum over a pack's index and thumbnails (sorted by name).
+  static String packChecksum(List<int> index, Map<String, List<int>> thumbs) {
+    final b = BytesBuilder(copy: false)..add(index);
+    for (final k in thumbs.keys.toList()..sort()) {
+      b
+        ..add(utf8.encode(k))
+        ..add(thumbs[k]!);
+    }
+    return sha256.convert(b.takeBytes()).toString();
+  }
+
+  /// A .zip with the index, thumbnails and a checksum, to copy the library to
+  /// other phones.
   Future<Uint8List> exportPack() async {
     final a = Archive();
     final idx = utf8.encode(jsonEncode({
         'version': kEmbedderVersion, 'items': [for (final r in items) r.toJson()]}));
     a.addFile(ArchiveFile('index.json', idx.length, idx));
+    final thumbs = <String, List<int>>{};
     for (final r in items) {
       final t = thumb(r.id);
       if (await t.exists()) {
         final b = await t.readAsBytes();
+        thumbs['thumbs/${r.id}.jpg'] = b;
         a.addFile(ArchiveFile('thumbs/${r.id}.jpg', b.length, b));
       }
     }
+    final sum = utf8.encode(packChecksum(idx, thumbs));
+    a.addFile(ArchiveFile('checksum.sha256', sum.length, sum));
     return Uint8List.fromList(ZipEncoder().encode(a));
   }
 
@@ -256,6 +276,20 @@ class ReferenceLibrary {
     final a = ZipDecoder().decodeBytes(zip);
     final idx = a.findFile('index.json');
     if (idx == null) throw const FormatException('Not a reference photo pack (no index.json).');
+    final sumFile = a.findFile('checksum.sha256');
+    if (sumFile == null) {
+      throw const FormatException('This pack has no checksum, so it cannot be trusted. '
+          'Ask for a pack shared from version 1.9 or later.');
+    }
+    final thumbs = <String, List<int>>{
+      for (final f in a.files)
+        if (f.isFile && f.name.startsWith('thumbs/')) f.name: f.content as List<int>,
+    };
+    if (utf8.decode(sumFile.content as List<int>).trim() !=
+        packChecksum(idx.content as List<int>, thumbs)) {
+      throw const FormatException('This pack is damaged or was changed after it was shared. '
+          'It was not imported.');
+    }
     final j = jsonDecode(utf8.decode(idx.content as List<int>));
     if (j['version'] != kEmbedderVersion) {
       throw const FormatException('This pack was made by a different app version.');
@@ -271,5 +305,94 @@ class ReferenceLibrary {
     }
     await _save();
     return n;
+  }
+}
+
+// ---------------------------------------------------- built-in pack -- //
+/// Product photos of Chinese makers' components, shipped with the app as
+/// fingerprints (int8, one per photo) plus one small thumbnail per product.
+/// Collected from the makers' own product pages (Dec 2026). Read-only.
+class BuiltinReferences {
+  final List<ReferencePhoto> items;
+  final Map<String, Uint8List> thumbs;
+  final Map<String, String> sourceUrl;
+  final String collected;
+  BuiltinReferences(this.items, this.thumbs, this.sourceUrl, this.collected);
+
+  static BuiltinReferences? _cache;
+  static Future<BuiltinReferences>? _loading;
+
+  /// Number of products (not photos).
+  int get products => sourceUrl.length;
+  Set<String> get brands => {for (final r in items) r.brand};
+
+  static Future<BuiltinReferences> load() {
+    if (_cache != null) return Future.value(_cache);
+    return _loading ??= _load().then((v) => _cache = v);
+  }
+
+  static Future<BuiltinReferences> _load() async {
+    try {
+      final meta = jsonDecode(await rootBundle.loadString('assets/data/reference_pack.json'));
+      final bin = (await rootBundle.load('assets/data/reference_pack.bin')).buffer.asInt8List();
+      final zip = (await rootBundle.load('assets/data/reference_thumbs.zip')).buffer.asUint8List();
+      return parse(meta as Map, bin, zip);
+    } catch (e) {
+      debugPrint('built-in references unavailable: $e');
+      return BuiltinReferences(const [], const {}, const {}, '');
+    }
+  }
+
+  static BuiltinReferences parse(Map meta, Int8List bin, Uint8List zip) {
+    final dims = (meta['dims'] as num?)?.toInt() ?? 1024;
+    if (meta['version'] != kEmbedderVersion) {
+      return BuiltinReferences(const [], const {}, const {}, '');
+    }
+    final scales = [for (final x in (meta['scales'] as List)) (x as num).toDouble()];
+    final out = <ReferencePhoto>[];
+    final urls = <String, String>{};
+    var row = 0;
+    final when = DateTime(2026, 12, 1);
+    for (final it in (meta['items'] as List).whereType<Map>()) {
+      final id = it['id'].toString();
+      urls[id] = it['src']?.toString() ?? '';
+      final views = (it['views'] as num?)?.toInt() ?? 1;
+      for (var v = 0; v < views && row < scales.length; v++, row++) {
+        final e = Float32List(dims);
+        final sc = scales[row];
+        var n = 0.0;
+        for (var k = 0; k < dims; k++) {
+          final x = bin[row * dims + k] * sc;
+          e[k] = x;
+          n += x * x;
+        }
+        n = math.sqrt(n);
+        if (n > 0) for (var k = 0; k < dims; k++) { e[k] /= n; }
+        out.add(ReferencePhoto(builtIn: true, id: id, brand: it['brand'].toString(),
+            model: it['model']?.toString() ?? '', company: it['company']?.toString() ?? '',
+            country: it['country']?.toString() ?? 'China', typeId: it['type']?.toString() ?? '',
+            note: urls[id]!, addedBy: 'maker photo', addedAt: when, embedding: e));
+      }
+    }
+    final thumbs = <String, Uint8List>{};
+    try {
+      for (final f in ZipDecoder().decodeBytes(zip).files) {
+        if (f.isFile) thumbs[f.name.replaceAll('.jpg', '')] = Uint8List.fromList(f.content as List<int>);
+      }
+    } catch (_) {/* thumbnails are optional */}
+    return BuiltinReferences(out, thumbs, urls, meta['collected']?.toString() ?? '');
+  }
+
+  /// Best match per product at or above [min], best first.
+  List<(ReferencePhoto, double)> matches(Float32List e, {double min = LookAlike.strong,
+      int max = 3, String? typeId}) {
+    final best = <String, (ReferencePhoto, double)>{};
+    for (final r in items) {
+      final s = cosine(e, r.embedding);
+      if (s < min) continue;
+      if (best[r.id] == null || best[r.id]!.$2 < s) best[r.id] = (r, s);
+    }
+    final out = best.values.toList()..sort((a, b) => b.$2.compareTo(a.$2));
+    return out.take(max).toList();
   }
 }

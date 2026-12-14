@@ -260,19 +260,56 @@ TableReport buildLocalReport(String key, List<HistoryEntry> history, List<Compon
   throw ArgumentError('unknown report $key');
 }
 
-/// One inspection's report: its details, its checks and the sign-off.
+/// One inspection's report: overall PASS / REVIEW / FAIL, a chart, each
+/// item with its photo, evidence and the action required, and the sign-off.
 TableReport buildInspectionReport({required String number, required String label,
-    required List<(String, String)> details, required List<HistoryEntry> checks}) {
-  final red = checks.where((h) => bannerOf(h) == 'RED').length;
+    required List<(String, String)> details, required List<HistoryEntry> checks,
+    Uint8List? Function(HistoryEntry h)? photoOf, String status = 'open'}) {
+  int n(String b) => checks.where((h) => bannerOf(h) == b).length;
+  final red = n('RED'), amber = n('YELLOW'), grey = n('GREY');
+  final (banner, word, why) = red > 0
+      ? ('RED', 'FAIL', '$red Chinese-origin item(s) found. Do not clear this drone until they are replaced.')
+      : amber + grey > 0
+          ? ('YELLOW', 'REVIEW', '${amber + grey} item(s) still doubtful or not identified. Confirm their origin before clearing.')
+          : checks.isEmpty
+              ? ('GREY', 'NO CHECKS', 'No item has been checked under this inspection yet.')
+              : ('GREEN', 'PASS', 'No Chinese link found in ${checks.length} checked items. Screening only - keep certificates of origin.');
+  final st = status == 'escalated' ? ' - signed off as ESCALATED'
+      : status == 'completed' ? ' - signed off as COMPLETED' : ' - not yet signed off';
   return TableReport(
     title: 'Inspection $number',
-    summary: [label, '${checks.length} checks, $red Chinese-origin findings.'],
+    verdict: (banner, 'RESULT: $word', '$why$st'),
+    summary: [label, '${checks.length} checks: $red Chinese, $amber doubtful, ${n('GREEN')} non-Chinese, '
+        '$grey not in catalogue.'],
     details: details,
     stats: _bannerStats(checks),
-    tables: [ReportTable('Checks', ['When', 'Marking', 'Component', 'Result', 'Match', 'Operator'], [
+    chart: [
+      ('Chinese', red, 'RED'), ('Doubtful', amber, 'YELLOW'),
+      ('Non-Chinese', n('GREEN'), 'GREEN'), ('Not in catalogue', grey, 'GREY'),
+    ],
+    items: [
+      for (final h in [
+        ...checks.where((h) => bannerOf(h) == 'RED'), ...checks.where((h) => bannerOf(h) == 'YELLOW'),
+        ...checks.where((h) => bannerOf(h) == 'GREY'), ...checks.where((h) => bannerOf(h) == 'GREEN'),
+      ])
+        ReportItem(
+          photo: photoOf?.call(h),
+          title: h.raw,
+          subtitle: '${dateTime(h.at)}${h.operator.isEmpty ? '' : ' - ${h.operator}'} - '
+              '${h.method == 'component_photo' ? 'photo check' : h.method == 'none' ? h.mode : '${h.method} ${h.score.toStringAsFixed(0)}%'}',
+          banner: bannerOf(h),
+          result: resultLabel(bannerOf(h)) == 'UNKNOWN' ? 'DOUBTFUL' : resultLabel(bannerOf(h)),
+          evidence: [
+            if (h.componentName.isNotEmpty) h.componentName,
+            if (h.remarks.isNotEmpty) h.remarks,
+          ].join('. '),
+        ),
+    ],
+    tables: [ReportTable('All checks', ['When', 'Marking', 'Component', 'Result', 'Match', 'Operator'], [
       for (final h in checks) [
         dateTime(h.at), h.raw, h.componentName.isEmpty ? 'no catalogue match' : h.componentName,
-        resultLabel(bannerOf(h)), '${h.method} ${h.score.toStringAsFixed(0)}%', h.operator,
+        resultLabel(bannerOf(h)), h.method == 'component_photo' ? 'photo' : '${h.method} ${h.score.toStringAsFixed(0)}%',
+        h.operator,
       ],
     ], resultColumn: 3)],
   );

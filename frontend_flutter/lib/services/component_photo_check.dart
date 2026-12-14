@@ -279,12 +279,34 @@ const _portWords = {
 };
 
 class LabelFinding {
-  /// red: proof of a Chinese link | amber: reason for doubt | info: context
+  /// red: Chinese link | amber: reason for doubt | info: context
   final String level;
   final String title, detail;
   /// 'lookalike' when the finding is a design match with a Chinese model.
   final String kind;
-  const LabelFinding(this.level, this.title, this.detail, {this.kind = ''});
+  /// Where it comes from: '' / 'label' (read on the item, catalogue, chip
+  /// table), 'inspector' (a person decided), 'photo' (automatic photo match),
+  /// 'lens' (image-search results), 'web' (text search results).
+  final String source;
+  final String? _grade;
+  const LabelFinding(this.level, this.title, this.detail,
+      {this.kind = '', this.source = '', String? grade})
+      : _grade = grade;
+
+  static const _indirect = {'photo', 'lens', 'web'};
+
+  /// How much it weighs: 'proof' (read on the item or decided by a person),
+  /// 'strong' (an indication from a photo match, image search or web search),
+  /// 'doubt' (a reason to check) or 'info'.
+  String get grade {
+    if (_grade != null) return _grade;
+    if (level == 'red') return _indirect.contains(source) ? 'strong' : 'proof';
+    if (level == 'amber') return 'doubt';
+    return 'info';
+  }
+
+  /// Signal family for the two-signal rule (photo matches count as one).
+  String get family => source.isEmpty ? 'label' : source;
 }
 
 /// The item looks like a known model: confirmed by the inspector (after an
@@ -296,8 +318,14 @@ class LookAlike {
   final bool confirmed;
   /// Reference photo id, '' when not from the reference library.
   final String refId;
+  /// 'library' (the unit's own reference photos) or 'builtin' (makers'
+  /// product photos shipped with the app).
+  final String source;
   const LookAlike({required this.brand, this.model = '', this.company = '', this.country = '',
-      this.origin = 'chinese', this.score = 1, this.confirmed = false, this.refId = ''});
+      this.origin = 'chinese', this.score = 1, this.confirmed = false, this.refId = '',
+      this.source = 'library', this.typeId = ''});
+  final String typeId;
+  bool get builtIn => source == 'builtin';
 
   bool get chineseLink => origin != 'non_chinese';
   String get name => model.isEmpty ? brand : '$brand $model';
@@ -317,7 +345,15 @@ class ComponentVerdict {
   final String result; // chinese | doubtful | no_link
   final String banner; // RED | YELLOW
   final String headline, detail;
-  const ComponentVerdict(this.result, this.banner, this.headline, this.detail);
+  /// 'proof' | 'strong' | 'doubt' - how sure the verdict is.
+  final String confidence;
+  const ComponentVerdict(this.result, this.banner, this.headline, this.detail,
+      [this.confidence = 'doubt']);
+
+  /// 0..1 for the confidence bar (Doubt - Strong indication - Proof).
+  double get level => switch (confidence) { 'proof' => 1.0, 'strong' => 0.66, _ => 0.33 };
+  String get confidenceLabel =>
+      switch (confidence) { 'proof' => 'Proof', 'strong' => 'Strong indication', _ => 'Doubt' };
 }
 
 class ComponentAnalysis {
@@ -499,7 +535,7 @@ ComponentAnalysis analyseComponent(
     case ImageSearchFinding.chinese:
       findings.add(LabelFinding('red', 'Image search: listed as Chinese',
           'The inspector found the same or a near-identical item listed as Chinese-made'
-          '${imageFindingNote.isEmpty ? '' : ' ($imageFindingNote)'}.'));
+          '${imageFindingNote.isEmpty ? '' : ' ($imageFindingNote)'}.', source: 'inspector'));
     case ImageSearchFinding.unclear:
       findings.add(LabelFinding('amber', 'Image search: could not tell',
           'The image search did not show a clear match${imageFindingNote.isEmpty ? '' : ' ($imageFindingNote)'}.'));
@@ -512,56 +548,101 @@ ComponentAnalysis analyseComponent(
   }
   // Look-alikes: the item's design matches a known model.
   for (final l in lookAlikes) {
+    final src = l.confirmed ? 'inspector' : 'photo';
     if (!l.chineseLink) {
       findings.add(LabelFinding('info', 'Looks like ${l.name} (${l.country})',
           '${l.confirmed ? 'Confirmed by the inspector' : '${l.percent}% photo match'}. '
-          'Not a clearance.', kind: 'lookalike'));
+          'Not a clearance.', kind: 'lookalike', source: src));
+    } else if (l.builtIn && !l.confirmed) {
+      // Makers' product photos: studio shots, so a match is an indication only.
+      if (l.score < LookAlike.strong) continue;
+      findings.add(LabelFinding('amber', 'Looks like Chinese model ${l.name}',
+          '${l.percent}% match with ${l.brand}\'s own product photo (built-in reference). '
+          'Maker: ${l.who}${l.company.isNotEmpty && l.country.isNotEmpty ? ' (${l.country})' : ''}. '
+          'An indication only: confirm with an image search or the label.',
+          kind: 'lookalike', source: 'photo', grade: 'strong'));
     } else if (l.confirmed || l.score >= LookAlike.strong) {
       findings.add(LabelFinding('red',
           '${l.confirmed ? 'Same design as' : 'Looks the same as'} Chinese model ${l.name}',
           '${l.confirmed ? 'Confirmed by the inspector after comparing it' : '${l.percent}% match with a reference photo'}. '
           'Maker: ${l.who}${l.company.isNotEmpty && l.country.isNotEmpty ? ' (${l.country})' : ''}. '
-          'Possibly a Chinese product bought in and re-labelled.', kind: 'lookalike'));
+          'Possibly a Chinese product bought in and re-labelled.', kind: 'lookalike', source: src));
     } else if (l.score >= LookAlike.similar) {
       findings.add(LabelFinding('amber', 'Looks similar to Chinese model ${l.name}',
           '${l.percent}% match with a reference photo of ${l.name} (${l.who}). Compare the two '
-          'and confirm.', kind: 'lookalike'));
+          'and confirm.', kind: 'lookalike', source: 'photo'));
     }
   }
   findings.addAll(extraFindings);
 
-  // Verdict. Never GREEN.
-  final reds = findings.where((f) => f.level == 'red').toList();
-  final ambers = findings.where((f) => f.level == 'amber').toList();
-  final identified = brands.isNotEmpty || models.isNotEmpty || catalogueHits.isNotEmpty;
-  final ComponentVerdict v;
-  if (reds.isNotEmpty && reds.every((f) => f.kind == 'lookalike')) {
-    v = ComponentVerdict('chinese', 'RED', 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE',
-        '${reds.first.title}. ${reds.first.detail} Do not fit until the supplier proves otherwise.');
-  } else if (reds.isNotEmpty) {
-    v = ComponentVerdict('chinese', 'RED', 'CHINESE ORIGIN COMPONENT FOUND',
-        '${reds.first.title}. Do not fit. Record the finding against the inspection.');
-  } else if (ambers.isNotEmpty) {
-    v = ComponentVerdict('doubtful', 'YELLOW', 'DOUBTFUL - CHINESE LINK, CHECK THOROUGHLY',
-        '${ambers.first.title}. Treat as possibly Chinese until the supplier\'s documents and '
-        'a check of the parts inside show otherwise.');
-  } else if (!identified ||
-      (brands.every((b) => !b.$1.nonChinese) && imageFinding != ImageSearchFinding.nonChinese)) {
-    v = ComponentVerdict('doubtful', 'YELLOW', 'DOUBTFUL - NOT IDENTIFIED, CHECK THOROUGHLY',
-        'No maker or country could be read on this ${type == null || type.id == 'other' ? 'item' : type.name.toLowerCase()}. '
-        '${type == null ? '' : 'China risk for this kind of part: ${type.riskLabel.toLowerCase()}. '}'
-        'Run an image search and open it to check the boards inside.');
-  } else {
-    v = const ComponentVerdict('no_link', 'YELLOW', 'NO CHINESE LINK FOUND - NOT A CLEARANCE',
-        'Nothing on the label links this item to China, but modules are often made in China '
-        'even for non-Chinese brands. Confirm with the supplier\'s certificate of origin.');
-  }
+  final v = decideVerdict(findings,
+      identified: brands.isNotEmpty || models.isNotEmpty || catalogueHits.isNotEmpty,
+      nonChineseOnly: brands.isNotEmpty && brands.every((b) => b.$1.nonChinese) ||
+          imageFinding == ImageSearchFinding.nonChinese,
+      type: type);
 
   return ComponentAnalysis(
     text: t, type: type, typeGuessed: guessed != null, brands: brands,
     models: models.toList(), serials: serials.toList(), fccIds: fccIds, findings: findings,
     catalogueHits: catalogueHits, verdict: v, lookAlikes: lookAlikes,
   );
+}
+
+/// The verdict from graded findings. Never GREEN.
+///
+/// Rules (so that a photo alone cannot condemn or clear a part):
+///  * anything read on the item, found in the catalogue or decided by the
+///    inspector is proof -> RED;
+///  * automatic indications (photo match, image search, web search) give RED
+///    only when two different kinds agree and none points the other way;
+///  * one indication alone, or indications that disagree -> DOUBTFUL.
+ComponentVerdict decideVerdict(List<LabelFinding> findings,
+    {required bool identified, required bool nonChineseOnly, ComponentType? type}) {
+  final proof = findings.where((f) => f.level == 'red' && f.grade == 'proof').toList();
+  final strong = findings.where((f) => f.grade == 'strong' && f.level != 'info').toList();
+  final ambers = findings.where((f) => f.level == 'amber').toList();
+  final against = findings.where((f) =>
+      f.level == 'info' && f.kind == 'lookalike' && f.source != 'inspector').toList();
+  if (proof.isNotEmpty) {
+    final f = proof.first;
+    if (proof.every((x) => x.kind == 'lookalike')) {
+      return ComponentVerdict('chinese', 'RED', 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE',
+          '${f.title}. ${f.detail} Do not fit until the supplier proves otherwise.', 'proof');
+    }
+    return ComponentVerdict('chinese', 'RED', 'CHINESE ORIGIN COMPONENT FOUND',
+        '${f.title}. Do not fit. Record the finding against the inspection.', 'proof');
+  }
+  if (strong.isNotEmpty) {
+    final families = {for (final f in strong) f.family};
+    if (families.length >= 2 && against.isEmpty) {
+      return ComponentVerdict('chinese', 'RED', 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE',
+          'Two independent checks agree: ${strong.first.title}; '
+          '${strong.firstWhere((f) => f.family != strong.first.family).title}. '
+          'Do not fit until the supplier proves otherwise.', 'strong');
+    }
+    if (against.isNotEmpty) {
+      return ComponentVerdict('doubtful', 'YELLOW', 'DOUBTFUL - CHECKS DISAGREE',
+          '${strong.first.title}, but ${against.first.title.toLowerCase()}. Check the label, the '
+          'supplier\'s documents and the boards inside.', 'doubt');
+    }
+    return ComponentVerdict('doubtful', 'YELLOW', 'LIKELY CHINESE - CONFIRM WITH A SECOND CHECK',
+        '${strong.first.title}. One indication only: confirm it with an image search, the label '
+        'or the supplier\'s documents before recording it as Chinese.', 'strong');
+  }
+  if (ambers.isNotEmpty) {
+    return ComponentVerdict('doubtful', 'YELLOW', 'DOUBTFUL - CHINESE LINK, CHECK THOROUGHLY',
+        '${ambers.first.title}. Treat as possibly Chinese until the supplier\'s documents and '
+        'a check of the parts inside show otherwise.', 'doubt');
+  }
+  if (!identified || !nonChineseOnly) {
+    return ComponentVerdict('doubtful', 'YELLOW', 'DOUBTFUL - NOT IDENTIFIED, CHECK THOROUGHLY',
+        'No maker or country could be read on this ${type == null || type.id == 'other' ? 'item' : type.name.toLowerCase()}. '
+        '${type == null ? '' : 'China risk for this kind of part: ${type.riskLabel.toLowerCase()}. '}'
+        'Run an image search and open it to check the boards inside.', 'doubt');
+  }
+  return const ComponentVerdict('no_link', 'YELLOW', 'NO CHINESE LINK FOUND - NOT A CLEARANCE',
+      'Nothing on the label links this item to China, but modules are often made in China '
+      'even for non-Chinese brands. Confirm with the supplier\'s certificate of origin.', 'doubt');
 }
 
 // ------------------------------------------------------------ web search -- //
@@ -578,7 +659,7 @@ class ComponentWebResult {
     final out = <LabelFinding>[];
     if (chinaStatements.isNotEmpty && specific) {
       out.add(LabelFinding('red', 'Web: listed as made in China',
-          '"${chinaStatements.first.title}" - ${chinaStatements.first.url}'));
+          '"${chinaStatements.first.title}" - ${chinaStatements.first.url}', source: 'web'));
     } else if (chinaStatements.isNotEmpty) {
       out.add(LabelFinding('amber', 'Web: similar items are made in China',
           'Results for similar items say "made in China" (e.g. ${chinaStatements.first.title}).'));
@@ -586,7 +667,7 @@ class ComponentWebResult {
     if (chineseBrands.isNotEmpty) {
       out.add(LabelFinding(specific && otherBrands.isEmpty ? 'red' : 'amber',
           'Web: ${specific ? 'this item is' : 'similar items are'} sold by Chinese makers',
-          'Results name ${chineseBrands.take(5).join(', ')}.'));
+          'Results name ${chineseBrands.take(5).join(', ')}.', source: 'web'));
     }
     if (out.isEmpty && hits.isNotEmpty) {
       out.add(LabelFinding('info', 'Web: no Chinese link in ${hits.length} results',
@@ -679,10 +760,11 @@ class ImageSearchReading {
             'Named in $n image-search result${n == 1 ? '' : 's'}$seen Maker: ${b.who}'
             '${b.company.isNotEmpty ? ' (${b.country})' : ''}. The same-looking item is sold as this '
             '${b.chinese ? 'Chinese' : 'China-made'} product - possibly bought in and re-labelled.',
-            kind: 'lookalike'));
+            kind: 'lookalike', source: 'lens'));
       } else {
         out.add(LabelFinding('info', 'Image search: looks like $name (${b.country})',
-            'Named in $n result${n == 1 ? '' : 's'}.$seen A non-Chinese brand is not a clearance.'));
+            'Named in $n result${n == 1 ? '' : 's'}.$seen A non-Chinese brand is not a clearance.',
+            kind: 'lookalike', source: 'lens'));
       }
       for (final (ob, om, on) in brands.skip(1).take(3)) {
         if (ob.nonChinese) continue;
@@ -699,7 +781,7 @@ class ImageSearchReading {
       out.add(LabelFinding(t != null && !t.$1.nonChinese ? 'red' : 'amber',
           'Image search: results say "made in China"',
           '$madeInChina result${madeInChina == 1 ? '' : 's'} for the same-looking item say it is made in China.',
-          kind: 'lookalike'));
+          kind: 'lookalike', source: 'lens'));
     }
     if (out.isEmpty) {
       out.add(const LabelFinding('info', 'Image search: no known brand in the results',

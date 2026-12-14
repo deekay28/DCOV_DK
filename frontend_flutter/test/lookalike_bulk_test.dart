@@ -95,7 +95,20 @@ void main() {
 
     test('photo match strength decides red / doubtful / nothing', () {
       LookAlike at(double s) => LookAlike(brand: mk15.brand, model: mk15.model, score: s);
-      expect(analyseComponent('', kb: kb, lookAlikes: [at(0.86)]).verdict.result, 'chinese');
+      // One photo match alone is a strong indication, not proof (two-signal rule).
+      final one = analyseComponent('', kb: kb, lookAlikes: [at(0.86)]);
+      expect(one.verdict.result, 'doubtful');
+      expect(one.verdict.headline, 'LIKELY CHINESE - CONFIRM WITH A SECOND CHECK');
+      expect(one.verdict.confidence, 'strong');
+      // A second, different kind of indication that agrees makes it RED.
+      final lens = readImageSearch(kb, 'SIYI MK15 ground station\nSIYI MK15 remote', typeId: 'rc_transmitter');
+      final two = analyseComponent('', kb: kb, lookAlikes: [at(0.86)], extraFindings: lens.findings());
+      expect(two.verdict.result, 'chinese');
+      expect(two.verdict.detail, contains('Two independent checks agree'));
+      // Indications that disagree stay doubtful.
+      final ub = readImageSearch(kb, 'u-blox ZED-F9P board\nu-blox F9P', typeId: 'gnss');
+      final mixed = analyseComponent('', kb: kb, lookAlikes: [at(0.86)], extraFindings: ub.findings());
+      expect(mixed.verdict.headline, 'DOUBTFUL - CHECKS DISAGREE');
       final mid = analyseComponent('', kb: kb, lookAlikes: [at(0.70)]);
       expect(mid.verdict.headline, 'DOUBTFUL - CHINESE LINK, CHECK THOROUGHLY');
       expect(mid.findings.single.title, contains('Looks similar to Chinese model SIYI Technology MK15'));
@@ -129,6 +142,39 @@ void main() {
       expect(await other.importPack(pack), 3);
       expect(await other.importPack(pack), 0, reason: 'no duplicates');
       expect(other.thumb('a').readAsBytesSync(), [1, 2, 3]);
+
+      // A changed pack is refused.
+      final z = ZipDecoder().decodeBytes(pack);
+      final bad = Archive();
+      for (final f in z.files) {
+        final data = f.name == 'index.json'
+            ? utf8.encode(utf8.decode(f.content as List<int>).replaceAll('H12', 'X99'))
+            : f.content as List<int>;
+        bad.addFile(ArchiveFile(f.name, data.length, data));
+      }
+      final third = await ReferenceLibrary.open(Directory.systemTemp.createTempSync('ref3'));
+      await expectLater(third.importPack(Uint8List.fromList(ZipEncoder().encode(bad))),
+          throwsA(isA<FormatException>()));
+      expect(third.items, isEmpty);
+    });
+
+    test('built-in pack of makers\' photos loads and only close matches count', () {
+      final meta = jsonDecode(File('assets/data/reference_pack.json').readAsStringSync()) as Map;
+      final bin = File('assets/data/reference_pack.bin').readAsBytesSync();
+      final zip = File('assets/data/reference_thumbs.zip').readAsBytesSync();
+      final pack = BuiltinReferences.parse(meta, Int8List.view(bin.buffer), zip);
+      expect(pack.products, greaterThan(300));
+      expect(pack.thumbs.length, pack.products);
+      expect(pack.brands, containsAll(['RadioMaster', 'Holybro', 'GEPRC']));
+      // No product of a non-Chinese brand (resold items were removed).
+      expect(pack.brands.intersection({'u-blox', 'Microhard'}), isEmpty);
+      // A product's own photo finds itself; a weak score does not count.
+      final r = pack.items.first;
+      final m = pack.matches(r.embedding);
+      expect(m.first.$1.id, r.id);
+      expect(m.first.$2, greaterThan(0.99));
+      expect(m.every((x) => x.$2 >= LookAlike.strong), isTrue);
+      expect(r.toLookAlike(0.9).builtIn, isTrue);
     });
 
     testWidgets('photos are prepared at 224 x 224 for the image model', (tester) async {
@@ -152,8 +198,9 @@ void main() {
         final r = await app.addReference(png, embedding: _vec([1, 0, 0]), brand: 'skydroid', model: 'H12');
         expect(r!.company, contains('Quanzhou Skydroid'));
         final looks = await app.lookAlikesFor(_vec([0.97, 0.1, 0]));
-        expect(looks.single.name, 'Skydroid H12');
-        expect(looks.single.score, greaterThan(0.9));
+        final own = looks.where((l) => !l.builtIn).toList();
+        expect(own.single.name, 'Skydroid H12');
+        expect(own.single.score, greaterThan(0.9));
       });
     });
   });
@@ -210,9 +257,21 @@ void main() {
       final f = r.findings();
       expect(f.first.level, 'red');
       expect(f.first.title, contains('Hobbywing X6 Plus'));
+      // Image search alone: strong indication; the photo of the propeller with a
+      // matching reference photo as a second signal makes it RED.
       final a = analyseComponent('43.1E-203', kb: kb, typeId: 'propeller', extraFindings: f);
-      expect(a.verdict.result, 'chinese');
-      expect(a.verdict.headline, 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE');
+      expect(a.verdict.result, 'doubtful');
+      expect(a.verdict.confidence, 'strong');
+      expect(a.verdict.headline, 'LIKELY CHINESE - CONFIRM WITH A SECOND CHECK');
+      final b = analyseComponent('43.1E-203', kb: kb, typeId: 'propeller', extraFindings: f,
+          lookAlikes: const [LookAlike(brand: 'Hobbywing', model: 'X6 Plus', score: 0.84)]);
+      expect(b.verdict.result, 'chinese');
+      expect(b.verdict.headline, 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE');
+      // The inspector flagging it after looking at the results is proof.
+      final c = analyseComponent('43.1E-203', kb: kb, typeId: 'propeller', extraFindings: f,
+          lookAlikes: const [LookAlike(brand: 'Hobbywing', model: 'X6 Plus', confirmed: true)]);
+      expect(c.verdict.result, 'chinese');
+      expect(c.verdict.confidence, 'proof');
     });
 
     test('Lens results: made-in-China brand is doubtful, non-Chinese brand is not flagged', () {
