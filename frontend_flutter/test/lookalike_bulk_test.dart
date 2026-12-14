@@ -163,9 +163,11 @@ void main() {
       final bin = File('assets/data/reference_pack.bin').readAsBytesSync();
       final zip = File('assets/data/reference_thumbs.zip').readAsBytesSync();
       final pack = BuiltinReferences.parse(meta, Int8List.view(bin.buffer), zip);
-      expect(pack.products, greaterThan(300));
+      expect(pack.products, greaterThan(650));
       expect(pack.thumbs.length, pack.products);
-      expect(pack.brands, containsAll(['RadioMaster', 'Holybro', 'GEPRC']));
+      expect(pack.brands, containsAll(['RadioMaster', 'Holybro', 'GEPRC', 'Skydroid',
+          'SIYI Technology', 'Hobbywing', 'T-Motor', 'iFlight', 'SpeedyBee', 'Foxeer', 'FlySky']));
+      expect(pack.items.any((x) => x.brand == 'Skydroid' && x.model == 'G12'), isTrue);
       // No product of a non-Chinese brand (resold items were removed).
       expect(pack.brands.intersection({'u-blox', 'Microhard'}), isEmpty);
       // A product's own photo finds itself; a weak score does not count.
@@ -173,8 +175,40 @@ void main() {
       final m = pack.matches(r.embedding);
       expect(m.first.$1.id, r.id);
       expect(m.first.$2, greaterThan(0.99));
-      expect(m.every((x) => x.$2 >= LookAlike.strong), isTrue);
+      expect(m.every((x) => x.$2 >= LookAlike.strong && !x.$3), isTrue);
       expect(r.toLookAlike(0.9).builtIn, isTrue);
+    });
+
+    test('a built-in match below 80% counts only when it stands out from every other maker', () {
+      Float32List v(List<double> xs) {
+        final out = Float32List(1024);
+        for (var i = 0; i < xs.length; i++) {
+          out[i] = xs[i];
+        }
+        return out;
+      }
+      ReferencePhoto ref(String id, String brand, List<double> xs) => ReferencePhoto(
+          builtIn: true, id: id, brand: brand, model: id, typeId: 'rc_transmitter',
+          addedAt: DateTime(2026), embedding: v(xs));
+      // Query at cos 0.78 to Skydroid G12, at most 0.60 to anything else.
+      final pack = BuiltinReferences([
+        ref('G12', 'Skydroid', [1, 0, 0]),
+        ref('X1', 'RadioMaster', [0, 1, 0]),
+      ], const {}, const {}, '');
+      final q = v([0.78, 0.60, 0.17]);
+      final m = pack.matches(q);
+      expect(m.single.$1.id, 'G12');
+      expect(m.single.$3, isTrue);
+      final l = m.single.$1.toLookAlike(m.single.$2, m.single.$3);
+      final a = analyseComponent('', kb: kb, lookAlikes: [l]);
+      expect(a.findings.any((f) => f.kind == 'lookalike' && f.grade == 'strong'), isTrue);
+      expect(a.verdict.result, isNot('chinese'), reason: 'one photo signal is not enough for red');
+      // Close second maker: no stand-out, no match.
+      final tight = BuiltinReferences([
+        ref('G12', 'Skydroid', [1, 0, 0]),
+        ref('X1', 'RadioMaster', [0, 1, 0]),
+      ], const {}, const {}, '');
+      expect(tight.matches(v([0.74, 0.70, 0])), isEmpty);
     });
 
     testWidgets('photos are prepared at 224 x 224 for the image model', (tester) async {

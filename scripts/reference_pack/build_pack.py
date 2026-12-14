@@ -13,7 +13,8 @@ def emb(im):
 import pathlib
 KB=pathlib.Path(__file__).resolve().parents[2]/'frontend_flutter/assets/data/component_brands.json'
 kb={b['name']:b for b in json.load(open(KB))['brands']}
-sel=json.load(open(f'{REFS}/sel3.json'))
+sel=json.load(open(f'{REFS}/sel_all.json'))
+allv=[]   # every kept view so far: a photo reused for another product (shared banner) is dropped
 items=[];rows=[];scales=[];z=zipfile.ZipFile(f'{OUTD}/reference_thumbs.zip','w',zipfile.ZIP_STORED)
 for n,o in enumerate(sel):
     vecs=[];first=None
@@ -23,14 +24,16 @@ for n,o in enumerate(sel):
         except Exception: continue
         e=emb(im)
         if any(float(e@x)>0.97 for x in vecs): continue   # near-duplicate view
+        if any(float(e@x)>0.97 for x in allv): continue   # same photo already used for another product
         vecs.append(e); first=first or im
     if not vecs: continue
+    allv+=vecs
     pid=f'b{len(items):04d}'
     for e in vecs:
         s=float(np.abs(e).max()); rows.append(np.round(e/s*127).astype(np.int8)); scales.append(round(s/127,7))
     b=kb.get(o['brand'],{})
     model=o['model']
-    for pre in (o['brand'],'GEPRC','Holybro','RadioMaster','BetaFPV','RunCam','Caddx','Walksnail','Diatone'):
+    for pre in (o['brand'],'GEPRC','Holybro','RadioMaster','BetaFPV','RunCam','Caddx','Walksnail','Diatone','SIYI','Hobbywing','T-Motor','Foxeer','iFlight','SpeedyBee','FlySky','Skydroid'):
         if model.lower().startswith(pre.lower()+' '): model=model[len(pre)+1:]
     items.append({'id':pid,'brand':o['brand'],'model':model.strip(),'type':o['type'],'company':b.get('company',''),
                   'country':b.get('country','China'),'src':o['src'],'views':len(vecs)})

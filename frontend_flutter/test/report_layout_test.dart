@@ -23,11 +23,13 @@ void main() {
     final photo = img.encodeJpg(img.Image(width: 60, height: 60));
     final r = buildInspectionReport(number: 'L-0007', label: 'UAV-07, hangar 2', details: const [],
         checks: checks, photoOf: (h) => h.banner == 'GREEN' ? null : photo, status: 'escalated');
-    expect(r.verdict!.$2, 'RESULT: FAIL');
+    expect(r.verdict!.$2, 'FAIL - 1 CHINESE PART FOUND');
     expect(r.items.first.banner, 'RED');
     expect(r.items.first.action, isEmpty);
     expect(actionFor('RED'), contains('Do not fit'));
     expect(r.chart.first, ('Chinese', 1, 'RED'));
+    expect(r.stats.map((s) => s.$1), ['Chinese', 'Doubtful', 'No Chinese link found', 'Not identified']);
+    expect(r.tables, isEmpty);
     final pdf = await buildTablePdf(r, const ReportMeta(unit: '12 Corps', inspector: 'Rao', subject: 'UAV-07'));
     expect(String.fromCharCodes(pdf.take(4)), '%PDF');
     final out = Platform.environment['REPORT_PREVIEW'];
@@ -35,7 +37,7 @@ void main() {
 
     final pass = buildInspectionReport(number: 'L-1', label: '', details: const [],
         checks: [_h('STM32', 'GREEN', method: 'exact')]);
-    expect(pass.verdict!.$2, 'RESULT: PASS');
+    expect(pass.verdict!.$2, 'PASS - NO CHINESE LINK FOUND');
   });
 
   test('report fingerprint depends only on the content', () {

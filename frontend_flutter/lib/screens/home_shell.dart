@@ -34,7 +34,7 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _dest = [
     (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Home'),
-    (Icons.center_focus_weak_outlined, Icons.center_focus_strong_rounded, 'Verify'),
+    (Icons.center_focus_weak_outlined, Icons.center_focus_strong_rounded, 'Check'),
     (Icons.manage_search_outlined, Icons.manage_search_rounded, 'Catalogue'),
     (Icons.history_outlined, Icons.history_rounded, 'History'),
     (Icons.insights_outlined, Icons.insights_rounded, 'Insights'),
@@ -109,10 +109,11 @@ class _HomeShellState extends State<HomeShell> {
     final appBar = AppBar(
       titleSpacing: wide ? 20 : 16,
       title: Row(children: [
-        if (!wide) ...[const AppLogo(size: 32), const SizedBox(width: 10)],
+        if (!wide) ...[AppLogo(size: _tab == 0 ? 40 : 32), const SizedBox(width: 10)],
         Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(_tab == 0 ? 'Trishakti Kavach' : context.tr(_dest[_tab].$3), maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+            child: Text(_tab == 0 ? 'Trishakti Kavach' : context.tr(_dest[_tab].$3), maxLines: 1,
+                style: TextStyle(fontSize: _tab == 0 ? 22 : 20, fontWeight: FontWeight.w900))),
           if (_tab == 0) Text('\u0924\u094d\u0930\u093f\u0936\u0915\u094d\u0924\u093f \u0915\u0935\u091a \u00b7 Origin verification', maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11.5, color: t.ink2, fontWeight: FontWeight.w500)),
         ])),
@@ -121,7 +122,7 @@ class _HomeShellState extends State<HomeShell> {
         _StatusChip(online: app.online, pending: app.pendingSyncCount,
             source: width >= 600 ? app.catalog.source : null),
         const SizedBox(width: 4),
-        IconButton(
+        if (width >= 480 || app.unreadNotificationCount > 0) IconButton(
           tooltip: context.tr('Notifications'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationsScreen(app: app))),
@@ -235,13 +236,16 @@ class _StatusChip extends StatelessWidget {
       decoration: BoxDecoration(color: t.panel, borderRadius: BorderRadius.circular(999),
           border: Border.all(color: t.rule)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 8, height: 8,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle,
-                boxShadow: online ? [BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 6)] : null)),
+        if (online)
+          Container(width: 8, height: 8,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 6)]))
+        else
+          Icon(Icons.check_circle_rounded, size: 16, color: DcovColors.forBanner('GREEN', b)),
         const SizedBox(width: 6),
-        Text([context.tr(online ? 'Online' : 'Offline'), ...extra].join(' · '),
+        Text([context.tr(online ? 'Online' : 'Offline ready'), ...extra].join(' · '),
             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700,
-                color: online ? t.ink : t.ink2)),
+                color: t.ink)),
       ]),
     );
   }

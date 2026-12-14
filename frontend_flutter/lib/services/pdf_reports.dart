@@ -131,12 +131,11 @@ pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime 
           pw.Text(kAppTagline, style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 9)),
         ])),
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-          pw.Text(_s(title), style: pw.TextStyle(color: PdfColors.white, fontSize: 12,
+          pw.Text(_s(title), style: pw.TextStyle(color: PdfColors.white, fontSize: 13,
               fontWeight: pw.FontWeight.bold)),
-          pw.Text(_fmt.format(at), style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 9)),
-          if (id != null)
-            pw.Text('No. ${id.number}', style: pw.TextStyle(color: PdfColors.white, fontSize: 9,
-                fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 2),
+          pw.Text(id == null ? _fmt.format(at) : 'No. ${id.number}  -  ${_fmt.format(at)}',
+              style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 9)),
         ]),
       ]),
     ),
@@ -147,12 +146,12 @@ pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime 
         2: pw.FlexColumnWidth(1), 3: pw.FlexColumnWidth(2)},
       children: [
         pw.TableRow(children: [
-          _cellLabel('Unit / organisation'), _cell(meta.unit.isEmpty ? '-' : meta.unit),
+          _cellLabel('Unit'), _cell(meta.unit.isEmpty ? '-' : meta.unit),
           _cellLabel('Inspected by'), _cell(meta.inspector.isEmpty ? '-' : meta.inspector),
         ]),
         pw.TableRow(children: [
-          _cellLabel('Drone / item'), _cell(meta.subject.isEmpty ? '-' : meta.subject),
-          _cellLabel('Generated'), _cell('${_fmt.format(at)} (on device, offline)'),
+          _cellLabel('Drone'), _cell(meta.subject.isEmpty ? '-' : meta.subject),
+          _cellLabel('Generated'), _cell('On device, offline'),
         ]),
       ],
     ),
@@ -161,11 +160,11 @@ pw.Widget _header(String title, pw.MemoryImage? logo, ReportMeta meta, DateTime 
 
 pw.Widget _cellLabel(String t) => pw.Container(
     color: const PdfColor.fromInt(0xFFF3F5FA),
-    padding: const pw.EdgeInsets.all(5),
-    child: pw.Text(_s(t), style: pw.TextStyle(fontSize: 8.5, color: _ink2, fontWeight: pw.FontWeight.bold)));
+    padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+    child: pw.Text(_s(t), style: pw.TextStyle(fontSize: 9, color: _ink2, fontWeight: pw.FontWeight.bold)));
 
 pw.Widget _cell(String t, {PdfColor? color, bool bold = false}) => pw.Padding(
-    padding: const pw.EdgeInsets.all(5),
+    padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
     child: pw.Text(_s(t), style: pw.TextStyle(fontSize: 9, color: color,
         fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)));
 
@@ -227,13 +226,14 @@ Map<int, pw.TableColumnWidth> _autoWidths(List<String> headers, List<List<String
   return out;
 }
 
-pw.Widget _verdictBox(String banner, String headline, String sub) => pw.Container(
+pw.Widget _verdictBox(String banner, String headline, String sub,
+        [List<(String, int, String)> donut = const []]) => pw.Container(
     width: double.infinity,
-    padding: const pw.EdgeInsets.all(12),
+    padding: const pw.EdgeInsets.fromLTRB(14, 12, 14, 12),
     decoration: pw.BoxDecoration(color: _bannerBg(banner),
         border: pw.Border.all(color: _bannerColor(banner), width: 1.2),
-        borderRadius: pw.BorderRadius.circular(8)),
-    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        borderRadius: pw.BorderRadius.circular(10)),
+    child: pw.Row(children: [pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Text('VERDICT', style: pw.TextStyle(fontSize: 8, color: _bannerColor(banner),
           fontWeight: pw.FontWeight.bold, letterSpacing: 1.5)),
       pw.SizedBox(height: 3),
@@ -243,7 +243,26 @@ pw.Widget _verdictBox(String banner, String headline, String sub) => pw.Containe
         pw.SizedBox(height: 4),
         pw.Text(_s(sub), style: pw.TextStyle(fontSize: 9.5, color: _bannerColor(banner))),
       ],
+    ])),
+    if (donut.any((d) => d.$2 > 0)) ...[pw.SizedBox(width: 12), _donut(donut)],
     ]));
+
+/// Ring chart of the results with the total in the middle.
+pw.Widget _donut(List<(String, int, String)> parts) {
+  final total = parts.fold<int>(0, (a, b) => a + b.$2);
+  return pw.SizedBox(width: 72, height: 72, child: pw.Stack(alignment: pw.Alignment.center, children: [
+    pw.Chart(
+      grid: pw.PieGrid(),
+      datasets: [
+        for (final p in parts) if (p.$2 > 0)
+          pw.PieDataSet(value: p.$2, color: p.$3 == 'GREEN' || p.$3 == 'GREY'
+              ? const PdfColor.fromInt(0xFF9AA8C2) : _bannerColor(p.$3),
+              innerRadius: 22, drawSurface: true, drawBorder: false, legend: null),
+      ],
+    ),
+    pw.Text('$total', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: _navy)),
+  ]));
+}
 
 pw.ThemeData _theme() => pw.ThemeData.withFont(
     base: pw.Font.helvetica(), bold: pw.Font.helveticaBold());
@@ -490,49 +509,42 @@ pw.Widget _chart(List<(String, int, String)> bars) {
   );
 }
 
-pw.Widget _itemCard(ReportItem it) => pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 6),
-      padding: const pw.EdgeInsets.all(6),
-      decoration: pw.BoxDecoration(
-          border: pw.Border(left: pw.BorderSide(color: _bannerColor(it.banner), width: 3),
-              top: const pw.BorderSide(color: _rule, width: 0.5),
-              bottom: const pw.BorderSide(color: _rule, width: 0.5),
-              right: const pw.BorderSide(color: _rule, width: 0.5))),
-      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.SizedBox(width: 62, height: 62, child: it.photo == null
-            ? pw.Container(color: const PdfColor.fromInt(0xFFF3F5FA),
-                alignment: pw.Alignment.center,
-                child: pw.Text('no photo', style: const pw.TextStyle(fontSize: 7, color: _ink2)))
-            : pw.Image(pw.MemoryImage(it.photo!), fit: pw.BoxFit.cover)),
-        pw.SizedBox(width: 8),
-        pw.Expanded(flex: 3, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Row(children: [
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-              decoration: pw.BoxDecoration(color: _bannerColor(it.banner),
-                  borderRadius: pw.BorderRadius.circular(3)),
-              child: pw.Text(_s(it.result), style: pw.TextStyle(fontSize: 7.5, color: PdfColors.white,
-                  fontWeight: pw.FontWeight.bold))),
-            pw.SizedBox(width: 6),
-            pw.Expanded(child: pw.Text(_s(it.title), style: pw.TextStyle(fontSize: 9.5,
-                fontWeight: pw.FontWeight.bold))),
-          ]),
-          if (it.subtitle.isNotEmpty)
-            pw.Text(_s(it.subtitle), style: const pw.TextStyle(fontSize: 7.5, color: _ink2)),
-          if (it.evidence.isNotEmpty) ...[
-            pw.SizedBox(height: 2),
-            pw.Text(_s(it.evidence), style: const pw.TextStyle(fontSize: 8)),
-          ],
-        ])),
-        pw.SizedBox(width: 8),
-        pw.Expanded(flex: 2, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text('ACTION REQUIRED', style: pw.TextStyle(fontSize: 6.5, color: _bannerColor(it.banner),
-              fontWeight: pw.FontWeight.bold, letterSpacing: 0.8)),
-          pw.Text(_s(it.action.isEmpty ? actionFor(it.banner) : it.action),
-              style: const pw.TextStyle(fontSize: 8)),
-        ])),
-      ]),
-    );
+/// Photo | Item | Result | Evidence (grade) | Action required.
+pw.Widget _itemsTable(List<ReportItem> items) {
+  pw.Widget head(String t) => pw.Padding(padding: const pw.EdgeInsets.all(6),
+      child: pw.Text(t, style: pw.TextStyle(fontSize: 8.5, color: PdfColors.white, fontWeight: pw.FontWeight.bold)));
+  pw.Widget pad(pw.Widget c) => pw.Padding(padding: const pw.EdgeInsets.all(6), child: c);
+  final rows = <pw.TableRow>[
+    pw.TableRow(decoration: const pw.BoxDecoration(color: _navy),
+        children: [head('Photo'), head('Item'), head('Result'), head('Evidence (grade)'), head('Action required')]),
+  ];
+  for (final it in items) {
+    final c = _bannerColor(it.banner);
+    rows.add(pw.TableRow(verticalAlignment: pw.TableCellVerticalAlignment.top, children: [
+      pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.SizedBox(width: 50, height: 50,
+          child: it.photo == null
+              ? pw.Container(color: const PdfColor.fromInt(0xFFEEF1F7), alignment: pw.Alignment.center,
+                  child: pw.Text('IC', style: pw.TextStyle(fontSize: 9, color: _ink2, fontWeight: pw.FontWeight.bold)))
+              : pw.Image(pw.MemoryImage(it.photo!), fit: pw.BoxFit.cover))),
+      pad(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Text(_s(it.title), style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
+        if (it.subtitle.isNotEmpty) pw.Text(_s(it.subtitle), style: const pw.TextStyle(fontSize: 8)),
+      ])),
+      pad(pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        decoration: pw.BoxDecoration(color: _bannerBg(it.banner), borderRadius: pw.BorderRadius.circular(4)),
+        child: pw.Text(_s(it.result), style: pw.TextStyle(fontSize: 7.5, color: c, fontWeight: pw.FontWeight.bold)))),
+      pad(pw.Text(_s(it.evidence.isEmpty ? '-' : it.evidence), style: const pw.TextStyle(fontSize: 8))),
+      pad(pw.Text(_s(it.action.isEmpty ? actionFor(it.banner) : it.action), style: const pw.TextStyle(fontSize: 8))),
+    ]));
+  }
+  return pw.Table(
+    border: pw.TableBorder.all(color: _rule, width: 0.6),
+    columnWidths: const {0: pw.FixedColumnWidth(62), 1: pw.FlexColumnWidth(2.3), 2: pw.FlexColumnWidth(1.75),
+      3: pw.FlexColumnWidth(3.8), 4: pw.FlexColumnWidth(2.1)},
+    children: rows,
+  );
+}
 
 String _resultBanner(String v) => switch (v) {
       'CHINESE' => 'RED',
@@ -555,7 +567,7 @@ Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVari
       _header(r.title, logo, meta, DateTime.now(), id),
       pw.SizedBox(height: 12),
       if (r.verdict != null) ...[
-        _verdictBox(r.verdict!.$1, r.verdict!.$2, r.verdict!.$3),
+        _verdictBox(r.verdict!.$1, r.verdict!.$2, r.verdict!.$3, r.items.isNotEmpty ? r.chart : const []),
         pw.SizedBox(height: 10),
       ],
       if (r.photo != null) ...[
@@ -582,27 +594,31 @@ Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVari
       if (r.stats.isNotEmpty) ...[
         pw.SizedBox(height: 10),
         pw.Row(children: [
-          for (final st in r.stats) pw.Expanded(child: pw.Container(
-            margin: const pw.EdgeInsets.only(right: 6),
-            padding: const pw.EdgeInsets.all(8),
+          for (var i = 0; i < r.stats.length; i++) pw.Expanded(child: pw.Container(
+            margin: pw.EdgeInsets.only(right: i == r.stats.length - 1 ? 0 : 7),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             decoration: pw.BoxDecoration(
-                color: st.$3 == null ? const PdfColor.fromInt(0xFFF3F5FA) : _bannerBg(st.$3!),
-                borderRadius: pw.BorderRadius.circular(6)),
-            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text(st.$2, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold,
-                  color: st.$3 == null ? _navy : _bannerColor(st.$3!))),
-              pw.Text(_s(st.$1), style: const pw.TextStyle(fontSize: 7.5, color: _ink2)),
+                color: r.stats[i].$3 == null || r.stats[i].$3 == 'GREEN' || r.stats[i].$3 == 'GREY'
+                    ? const PdfColor.fromInt(0xFFEEF1F7) : _bannerBg(r.stats[i].$3!),
+                borderRadius: pw.BorderRadius.circular(7)),
+            child: pw.Column(children: [
+              pw.Text(r.stats[i].$2, style: pw.TextStyle(fontSize: 17, fontWeight: pw.FontWeight.bold,
+                  color: r.stats[i].$3 == null || r.stats[i].$3 == 'GREEN' || r.stats[i].$3 == 'GREY'
+                      ? _ink2 : _bannerColor(r.stats[i].$3!))),
+              pw.Text(_s(r.stats[i].$1), textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: 9,
+                  color: r.stats[i].$3 == null || r.stats[i].$3 == 'GREEN' || r.stats[i].$3 == 'GREY'
+                      ? _ink2 : _bannerColor(r.stats[i].$3!))),
             ]),
           )),
         ]),
       ],
-      if (r.chart.isNotEmpty) ...[
+      if (r.chart.isNotEmpty && r.items.isEmpty) ...[
         _section('Results at a glance'),
         _chart(r.chart),
       ],
       if (r.items.isNotEmpty) ...[
-        _section('Items checked'),
-        for (final it in r.items) _itemCard(it),
+        _section('Items - with evidence'),
+        _itemsTable(r.items),
       ],
       for (final t in r.tables) ...[
         _section(t.heading),

@@ -23,7 +23,7 @@ void main() {
             app: app, onStart: (s) => started = s, onOpen: (_) {}, onTab: (_) {})))));
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Start a check'), findsOneWidget);
+    expect(find.text('Check a part'), findsOneWidget);
     expect(find.text('Photograph a part'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
     await tester.tap(find.text('Scan code'));

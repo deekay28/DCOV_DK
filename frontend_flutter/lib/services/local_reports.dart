@@ -266,26 +266,32 @@ TableReport buildInspectionReport({required String number, required String label
     required List<(String, String)> details, required List<HistoryEntry> checks,
     Uint8List? Function(HistoryEntry h)? photoOf, String status = 'open'}) {
   int n(String b) => checks.where((h) => bannerOf(h) == b).length;
-  final red = n('RED'), amber = n('YELLOW'), grey = n('GREY');
-  final (banner, word, why) = red > 0
-      ? ('RED', 'FAIL', '$red Chinese-origin item(s) found. Do not clear this drone until they are replaced.')
+  final red = n('RED'), amber = n('YELLOW'), grey = n('GREY'), green = n('GREEN');
+  String parts(int k, String what) => '$k ${what.toUpperCase()} PART${k == 1 ? '' : 'S'}';
+  final (banner, head, why) = red > 0
+      ? ('RED', 'FAIL - ${parts(red, 'Chinese')} FOUND',
+          'Do not fly until replaced or cleared by documents.')
       : amber + grey > 0
-          ? ('YELLOW', 'REVIEW', '${amber + grey} item(s) still doubtful or not identified. Confirm their origin before clearing.')
+          ? ('YELLOW', 'REVIEW - ${parts(amber + grey, 'doubtful')}',
+              'Confirm their origin before clearing this drone.')
           : checks.isEmpty
               ? ('GREY', 'NO CHECKS', 'No item has been checked under this inspection yet.')
-              : ('GREEN', 'PASS', 'No Chinese link found in ${checks.length} checked items. Screening only - keep certificates of origin.');
-  final st = status == 'escalated' ? ' - signed off as ESCALATED'
-      : status == 'completed' ? ' - signed off as COMPLETED' : ' - not yet signed off';
+              : ('GREEN', 'PASS - NO CHINESE LINK FOUND',
+                  '${checks.length} items checked. Screening only - keep certificates of origin.');
+  final st = status == 'escalated' ? ' Signed off as ESCALATED.'
+      : status == 'completed' ? ' Signed off as COMPLETED.' : ' Not yet signed off.';
+  String word(String b) => switch (b) {
+    'RED' => 'CHINESE', 'YELLOW' => 'DOUBTFUL', 'GREEN' => 'NO LINK', _ => 'NOT FOUND' };
   return TableReport(
-    title: 'Inspection $number',
-    verdict: (banner, 'RESULT: $word', '$why$st'),
-    summary: [label, '${checks.length} checks: $red Chinese, $amber doubtful, ${n('GREEN')} non-Chinese, '
-        '$grey not in catalogue.'],
-    details: details,
-    stats: _bannerStats(checks),
+    title: 'Inspection report',
+    verdict: (banner, head, '$why$st Inspection $number${label.isEmpty ? '' : ' - $label'}.'),
+    stats: [
+      ('Chinese', '$red', 'RED'), ('Doubtful', '$amber', 'YELLOW'),
+      ('No Chinese link found', '$green', 'GREEN'), ('Not identified', '$grey', 'GREY'),
+    ],
     chart: [
       ('Chinese', red, 'RED'), ('Doubtful', amber, 'YELLOW'),
-      ('Non-Chinese', n('GREEN'), 'GREEN'), ('Not in catalogue', grey, 'GREY'),
+      ('No Chinese link found', green, 'GREEN'), ('Not identified', grey, 'GREY'),
     ],
     items: [
       for (final h in [
@@ -294,24 +300,23 @@ TableReport buildInspectionReport({required String number, required String label
       ])
         ReportItem(
           photo: photoOf?.call(h),
-          title: h.raw,
-          subtitle: '${dateTime(h.at)}${h.operator.isEmpty ? '' : ' - ${h.operator}'} - '
-              '${h.method == 'component_photo' ? 'photo check' : h.method == 'none' ? h.mode : '${h.method} ${h.score.toStringAsFixed(0)}%'}',
+          title: h.method == 'component_photo' && h.componentName.isNotEmpty ? h.componentName : h.raw,
+          subtitle: [
+            if (h.method == 'component_photo' && h.componentName.isNotEmpty && h.raw != h.componentName) h.raw,
+            if (h.method != 'component_photo' && h.componentName.isNotEmpty) h.componentName,
+            '${dateTime(h.at)}${h.operator.isEmpty ? '' : ' - ${h.operator}'}',
+          ].join('\n'),
           banner: bannerOf(h),
-          result: resultLabel(bannerOf(h)) == 'UNKNOWN' ? 'DOUBTFUL' : resultLabel(bannerOf(h)),
+          result: word(bannerOf(h)),
           evidence: [
-            if (h.componentName.isNotEmpty) h.componentName,
-            if (h.remarks.isNotEmpty) h.remarks,
-          ].join('. '),
+            if (h.remarks.isNotEmpty) h.remarks.replaceFirst(RegExp(r'^Strong indication:\s*'), 'STRONG - ')
+                .replaceFirst(RegExp(r'^Proof:\s*'), 'PROOF - ').replaceFirst(RegExp(r'^Doubt:\s*'), 'DOUBT - '),
+            if (h.method != 'component_photo' && h.method != 'none')
+              'Catalogue ${h.method} match ${h.score.toStringAsFixed(0)}%',
+            if (h.method == 'none') 'Not in the catalogue',
+          ].join('\n'),
         ),
     ],
-    tables: [ReportTable('All checks', ['When', 'Marking', 'Component', 'Result', 'Match', 'Operator'], [
-      for (final h in checks) [
-        dateTime(h.at), h.raw, h.componentName.isEmpty ? 'no catalogue match' : h.componentName,
-        resultLabel(bannerOf(h)), h.method == 'component_photo' ? 'photo' : '${h.method} ${h.score.toStringAsFixed(0)}%',
-        h.operator,
-      ],
-    ], resultColumn: 3)],
   );
 }
 

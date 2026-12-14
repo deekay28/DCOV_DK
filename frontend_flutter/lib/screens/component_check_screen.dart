@@ -14,6 +14,7 @@ import '../services/pdf_reports.dart';
 import '../services/visual_match.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/component_result.dart';
+import '../widgets/step_ui.dart';
 import '../widgets/report_meta_dialog.dart';
 import 'brands_watchlist_screen.dart';
 import 'capture_screen.dart';
@@ -565,17 +566,20 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
       ...a.findings.where((f) => f.grade == 'info'),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('Component photo check'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
-        VerdictHero(verdict: a.verdict),
+      appBar: AppBar(title: Text(context.tr(widget.photo != null ? 'Result' : 'Component check')),
+          actions: [if (widget.photo != null) stepLabel(context, 3)]),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+        if (widget.photo != null) ...[const StepBar(step: 3), const SizedBox(height: 14)],
+        VerdictHero(verdict: a.verdict, signals: {
+          for (final f in a.findings) if (f.grade == 'strong' || f.grade == 'proof') f.family}.length),
         if (widget.photo != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           PhotoComparison(
             photo: widget.photo!, extra: widget.extraPhotos.length,
             match: closest, refImage: closest == null ? null : _refImage(closest),
             busy: _matchBusy),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         Row(children: [
           Expanded(child: Text(context.tr('Evidence'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
@@ -589,17 +593,17 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
           Text(context.tr('Nothing on the label points to a maker or a country.'),
               style: TextStyle(color: t.ink2))
         else
-          for (final f in _allEvidence ? graded : graded.take(3)) EvidenceTile(f),
-        const SizedBox(height: 10),
+          EvidenceCard((_allEvidence ? graded : graded.take(3)).toList()),
+        const SizedBox(height: 18),
         Row(children: [
-          Expanded(child: FilledButton.icon(
+          Expanded(flex: 5, child: OutlineAction(label: context.tr('Report'),
+              icon: Icons.picture_as_pdf_rounded, onPressed: _pdf)),
+          const SizedBox(width: 12),
+          Expanded(flex: 7, child: GradientButton(
             onPressed: _saved ? null : _save,
-            icon: Icon(_saved ? Icons.check_rounded : Icons.save_rounded),
-            label: Text(context.tr(_saved ? 'SAVED'
-                : widget.app.activeInspectionId != null ? 'SAVE TO INSPECTION' : 'SAVE TO HISTORY')))),
-          const SizedBox(width: 10),
-          Expanded(child: OutlinedButton.icon(onPressed: _pdf,
-              icon: const Icon(Icons.picture_as_pdf_rounded), label: Text(context.tr('PDF REPORT')))),
+            icon: _saved ? Icons.check_rounded : Icons.save_rounded,
+            label: context.tr(_saved ? 'Saved'
+                : widget.app.activeInspectionId != null ? 'Save to inspection' : 'Save to history'))),
         ]),
         const SizedBox(height: 16),
         Text(context.tr('Make the check stronger'),

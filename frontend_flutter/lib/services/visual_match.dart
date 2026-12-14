@@ -179,9 +179,9 @@ class ReferencePhoto {
     }
   }
 
-  LookAlike toLookAlike(double score) => LookAlike(brand: brand, model: model, company: company,
-      country: country, origin: origin, score: score, refId: id, typeId: typeId,
-      source: builtIn ? 'builtin' : 'library');
+  LookAlike toLookAlike(double score, [bool standsOut = false]) => LookAlike(brand: brand,
+      model: model, company: company, country: country, origin: origin, score: score, refId: id,
+      typeId: typeId, source: builtIn ? 'builtin' : 'library', standsOut: standsOut);
 }
 
 /// Reference photos kept in the app's own folder: index.json + thumbs/.
@@ -383,16 +383,33 @@ class BuiltinReferences {
     return BuiltinReferences(out, thumbs, urls, meta['collected']?.toString() ?? '');
   }
 
-  /// Best match per product at or above [min], best first.
-  List<(ReferencePhoto, double)> matches(Float32List e, {double min = LookAlike.strong,
+  /// Best match per product at or above [min], best first. A closer score
+  /// that clearly stands out from every other maker (at least
+  /// [LookAlike.standOut] and [LookAlike.standOutMargin] above the best
+  /// product of any other brand) also counts: then the third field is true.
+  List<(ReferencePhoto, double, bool)> matches(Float32List e, {double min = LookAlike.strong,
       int max = 3, String? typeId}) {
     final best = <String, (ReferencePhoto, double)>{};
     for (final r in items) {
       final s = cosine(e, r.embedding);
-      if (s < min) continue;
+      if (s < LookAlike.standOut && s < min) continue;
       if (best[r.id] == null || best[r.id]!.$2 < s) best[r.id] = (r, s);
     }
-    final out = best.values.toList()..sort((a, b) => b.$2.compareTo(a.$2));
+    final all = best.values.toList()..sort((a, b) => b.$2.compareTo(a.$2));
+    final out = [for (final (r, s) in all) if (s >= min) (r, s, false)];
+    if (out.isEmpty && all.isNotEmpty) {
+      final top = all.first;
+      double other = 0;
+      for (final r in items) {
+        if (r.brand == top.$1.brand) continue;
+        final s = cosine(e, r.embedding);
+        if (s > other) other = s;
+      }
+      if (top.$2 - other >= LookAlike.standOutMargin) {
+        out.addAll([for (final (r, s) in all) if (r.brand == top.$1.brand) (r, s, true)]);
+      }
+    }
     return out.take(max).toList();
   }
+
 }

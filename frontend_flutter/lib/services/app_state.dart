@@ -900,7 +900,7 @@ class AppState extends ChangeNotifier {
     // Makers' product photos shipped with the app: only close matches count
     // (studio photos of different products can score up to ~0.7).
     final pack = await BuiltinReferences.load();
-    final builtin = [for (final (r, s) in pack.matches(embedding, max: 2)) r.toLookAlike(s)];
+    final builtin = [for (final (r, s, so) in pack.matches(embedding, max: 2)) r.toLookAlike(s, so)];
     return [...own, ...builtin.where((b) => !own.any((o) => o.name.toLowerCase() == b.name.toLowerCase()))];
   }
 

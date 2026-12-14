@@ -323,8 +323,11 @@ class LookAlike {
   final String source;
   const LookAlike({required this.brand, this.model = '', this.company = '', this.country = '',
       this.origin = 'chinese', this.score = 1, this.confirmed = false, this.refId = '',
-      this.source = 'library', this.typeId = ''});
+      this.source = 'library', this.typeId = '', this.standsOut = false});
   final String typeId;
+  /// Built-in match below [strong] that clearly stands out from every other
+  /// maker's products (see [standOut]).
+  final bool standsOut;
   bool get builtIn => source == 'builtin';
 
   bool get chineseLink => origin != 'non_chinese';
@@ -336,6 +339,10 @@ class LookAlike {
   static const strong = 0.80;
   /// ... and at or above this as "looks similar".
   static const similar = 0.65;
+  /// Built-in photos: a score from here counts when it beats every other
+  /// maker by [standOutMargin] (other makers' products reached 0.70 in tests).
+  static const standOut = 0.72;
+  static const standOutMargin = 0.12;
 }
 
 /// What the inspector saw in an image search of the photo.
@@ -555,9 +562,10 @@ ComponentAnalysis analyseComponent(
           'Not a clearance.', kind: 'lookalike', source: src));
     } else if (l.builtIn && !l.confirmed) {
       // Makers' product photos: studio shots, so a match is an indication only.
-      if (l.score < LookAlike.strong) continue;
+      if (l.score < LookAlike.strong && !l.standsOut) continue;
       findings.add(LabelFinding('amber', 'Looks like Chinese model ${l.name}',
-          '${l.percent}% match with ${l.brand}\'s own product photo (built-in reference). '
+          '${l.percent}% match with ${l.brand}\'s own product photo (built-in reference)'
+          '${l.standsOut ? ', well ahead of every other maker\'s products' : ''}. '
           'Maker: ${l.who}${l.company.isNotEmpty && l.country.isNotEmpty ? ' (${l.country})' : ''}. '
           'An indication only: confirm with an image search or the label.',
           kind: 'lookalike', source: 'photo', grade: 'strong'));

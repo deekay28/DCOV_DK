@@ -5,21 +5,26 @@ import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
 import '../theme/dcov_theme.dart';
-import 'verdict_widgets.dart';
 
 /// Banner colour of a history entry.
 String historyBanner(HistoryEntry h) => h.banner.isNotEmpty ? h.banner
     : h.result == 'chinese' ? 'RED' : h.result == 'non_chinese' ? 'GREEN'
     : h.result == 'unknown_origin' ? 'YELLOW' : 'GREY';
 
-/// Short verdict word for a chip: CHINESE / NON-CHINESE / DOUBT / NOT FOUND.
+/// Short verdict word for a chip: CHINESE / NON-CHINESE / DOUBT / NO LINK /
+/// NOT FOUND.
 String historyVerdictWord(HistoryEntry h) {
   final b = historyBanner(h);
   if (b == 'RED') return 'CHINESE';
   if (b == 'GREEN') return 'NON-CHINESE';
   if (b == 'YELLOW') return 'DOUBT';
-  return 'NOT FOUND';
+  return h.result == 'no_link' ? 'NO LINK' : 'NOT FOUND';
 }
+
+/// How the check was made, for the meta line.
+String historyHow(HistoryEntry h) => switch (h.mode) {
+      'component_photo' => 'Photo', 'ocr' => 'Photo', 'barcode' || 'qr' => 'Scanned',
+      _ => h.method == 'component_photo' ? 'Photo' : 'Typed' };
 
 /// Coloured verdict chip.
 class VerdictChip extends StatelessWidget {
@@ -29,24 +34,25 @@ class VerdictChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DcovColors.forBanner(banner, Theme.of(context).brightness);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(999), border: Border.all(color: c.withValues(alpha: 0.6))),
-      child: Text(context.tr(label), style: TextStyle(color: c, fontSize: 10.5,
-          fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(999)),
+      child: Text(context.tr(label), style: TextStyle(color: c, fontSize: 12.5,
+          fontWeight: FontWeight.w800, letterSpacing: 0.3)),
     );
   }
 }
 
-/// One check in History / Home: photo (or verdict icon), what was checked,
-/// the remark and a verdict chip.
+/// One check in History / Home: photo (or a chip icon), what was checked,
+/// the remark in the verdict colour, a meta line and a verdict chip.
 class HistoryRow extends StatelessWidget {
   final AppState app;
   final HistoryEntry h;
   final VoidCallback? onTap;
   final bool showStatus;
+  /// Show the date in the meta line (rows not grouped by day).
+  final bool showDate;
   const HistoryRow({super.key, required this.app, required this.h, this.onTap,
-      this.showStatus = false});
+      this.showStatus = false, this.showDate = false});
 
   @override
   Widget build(BuildContext context) {
@@ -55,49 +61,54 @@ class HistoryRow extends StatelessWidget {
     final color = DcovColors.forBanner(banner, Theme.of(context).brightness);
     final thumb = app.historyThumb(h);
     final photo = h.method == 'component_photo';
-    final sub = photo
-        ? h.componentName
+    final title = photo && h.componentName.isNotEmpty && !h.raw.toLowerCase().contains(h.componentName.toLowerCase())
+        ? '${h.componentName} · ${h.raw}' : h.raw;
+    final remark = h.remarks.isNotEmpty ? h.remarks
         : h.method == 'none' || h.score == 0
-            ? '${h.componentName.isNotEmpty ? h.componentName : context.tr('Not in catalogue')} · ${h.mode}'
-            : '${h.componentName.isNotEmpty ? h.componentName : context.tr('No catalogue match')} · '
-                '${h.method} · ${h.score.toStringAsFixed(0)}%';
+            ? (h.componentName.isNotEmpty ? h.componentName : context.tr('Not in catalogue'))
+            : '${context.tr('Catalogue')}: ${h.componentName} · ${h.method} ${h.score.toStringAsFixed(0)}%';
+    String? insp;
+    if (h.inspectionId.isNotEmpty) {
+      for (final i in app.localInspections) {
+        if (i.id == h.inspectionId) insp = i.serialNumber.isNotEmpty ? i.serialNumber : i.number;
+      }
+    }
+    final meta = [
+      context.tr(historyHow(h)),
+      if (insp != null) insp,
+      if (h.operator.isNotEmpty) h.operator,
+      DateFormat(showDate ? 'dd MMM HH:mm' : 'HH:mm').format(h.at),
+      if (showStatus && h.status == 'pending_sync') context.tr('to sync'),
+    ].join(' · ');
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+        child: Row(children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             child: Container(
-              width: 48, height: 48, color: color.withValues(alpha: 0.14),
+              width: 58, height: 58, color: thumb != null ? Colors.white : t.accent.withValues(alpha: 0.12),
               child: thumb != null
-                  ? Image.file(thumb, fit: BoxFit.cover, cacheWidth: 144)
-                  : Icon(photo ? Icons.camera_alt_rounded : verdictIcon(banner), color: color, size: 24)),
+                  ? Image.file(thumb, fit: BoxFit.cover, cacheWidth: 174)
+                  : Icon(photo ? Icons.camera_alt_rounded : Icons.memory_rounded, color: t.accent, size: 28)),
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(h.raw, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: photo ? null : 'RobotoMono', fontSize: 14,
-                    fontWeight: FontWeight.w700)),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontFamily: photo ? null : 'RobotoMono', fontSize: 15.5,
+                    fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, color: t.ink2)),
-            if (h.remarks.isNotEmpty)
-              Text(h.remarks, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: color, fontWeight: FontWeight.w600)),
+            Text(remark, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: banner == 'GREY' || banner == 'GREEN' ? t.ink2 : color,
+                    height: 1.25)),
+            const SizedBox(height: 2),
+            Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: t.silk)),
           ])),
           const SizedBox(width: 8),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            VerdictChip(banner: banner, label: historyVerdictWord(h)),
-            const SizedBox(height: 6),
-            Text(DateFormat('dd MMM HH:mm').format(h.at),
-                style: TextStyle(fontSize: 10.5, color: t.silk)),
-            if (showStatus)
-              Text(h.status == 'online_verified' ? 'SERVER'
-                  : h.status == 'pending_sync' ? 'PENDING' : 'ON PHONE',
-                  style: TextStyle(fontSize: 9, letterSpacing: 1, color: t.silk)),
-          ]),
+          VerdictChip(banner: banner, label: historyVerdictWord(h)),
         ]),
       ),
     );
