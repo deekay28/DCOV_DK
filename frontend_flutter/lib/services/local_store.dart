@@ -37,6 +37,7 @@ class LocalStore {
   static const _kTourDone = 'dcov.tour_done';
   static const _kBiometric = 'dcov.biometric_unlock';
   static const _kLocalInspections = 'dcov.local_inspections';
+  static const _kCustomBrands = 'dcov.custom_brands';
 
   final SharedPreferences _prefs;
   final FlutterSecureStorage _secure;
@@ -115,6 +116,10 @@ class LocalStore {
   /// Inspections created on this device without a server (JSON list).
   String get localInspectionsJson => _prefs.getString(_kLocalInspections) ?? '[]';
   Future<void> setLocalInspectionsJson(String v) => _prefs.setString(_kLocalInspections, v);
+
+  /// Brands / models added on this phone to the Chinese watchlist (JSON list).
+  String get customBrandsJson => _prefs.getString(_kCustomBrands) ?? '[]';
+  Future<void> setCustomBrandsJson(String v) => _prefs.setString(_kCustomBrands, v);
 
   /// Unlock the screen lock with fingerprint / face instead of the PIN.
   bool get biometricUnlock => _prefs.getBool(_kBiometric) ?? false;

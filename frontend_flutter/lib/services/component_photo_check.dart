@@ -40,20 +40,39 @@ class DroneClass {
 class ComponentBrand {
   final String name, country, origin, note;
   final List<String> aliases, weak, types;
+  /// Registered company (from the unit's list where given).
+  final String company;
+  /// Model names that identify this brand on their own (e.g. "MK15") and
+  /// ones that only count for a part of this brand's kind (e.g. "H12").
+  final List<String> models, weakModels;
+  /// Where the entry comes from: unit list, curated, or added on this phone.
+  final String source;
+  /// Added on this phone (editable).
+  final bool custom;
+  final String id;
   ComponentBrand(this.name, this.country, this.origin, this.aliases, this.weak, this.types,
-      this.note);
+      this.note, {this.company = '', this.models = const [], this.weakModels = const [],
+      this.source = '', this.custom = false, String? id})
+      : id = id ?? name;
 
   bool get chinese => origin == 'chinese';
   bool get chinaMade => origin == 'china_made';
   bool get nonChinese => origin == 'non_chinese';
 
+  /// "SIYI Technology (Shenzhen) Co., Ltd." or the country.
+  String get who => company.isNotEmpty ? company : country;
+
   static RegExp _pattern(String n) => RegExp(
       '(?<![A-Za-z0-9])${RegExp.escape(n).replaceAll(r'\ ', r'[\s\-]*')}(?![A-Za-z0-9])',
-      // Short all-capital names (DJI, XAG, EFT) only match in capitals.
+      // Short all-capital names (DJI, XAG, H12) only match in capitals.
       caseSensitive: n.length <= 4 && n == n.toUpperCase());
 
   late final List<RegExp> _strong = aliases.where((a) => a.length >= 3).map(_pattern).toList();
   late final List<RegExp> _weak = weak.where((a) => a.length >= 2).map(_pattern).toList();
+  late final List<(String, RegExp)> _models =
+      [for (final m in models) if (m.length >= 2) (m, _pattern(m))];
+  late final List<(String, RegExp)> _weakModels =
+      [for (final m in weakModels) if (m.length >= 2) (m, _pattern(m))];
 
   /// [typeHint] is the part type picked or recognised; weak names ("cube",
   /// "here", "MAD") only count for a part of a type this brand makes.
@@ -70,7 +89,40 @@ class ComponentBrand {
     }
     return null;
   }
+
+  /// A model of this brand named in [text]. Weak models ("H12", "X8") count
+  /// only when the brand itself was seen or the part is of this brand's kind.
+  String? modelIn(String text, String? typeHint, {bool brandSeen = false}) {
+    for (final (name, p) in _models) {
+      if (p.hasMatch(text)) return name;
+    }
+    if (brandSeen || (typeHint != null && types.contains(typeHint))) {
+      for (final (name, p) in _weakModels) {
+        if (p.hasMatch(text)) return name;
+      }
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'name': name, 'company': company, 'country': country, 'origin': origin,
+        'aliases': aliases, 'weak': weak, 'models': models, 'weak_models': weakModels,
+        'types': types, 'note': note, 'source': source, 'custom': custom,
+      };
+
+  static ComponentBrand fromJson(Map j, {bool? custom}) {
+    List<String> strs(dynamic v) => ((v as List?) ?? const []).map((e) => e.toString()).toList();
+    return ComponentBrand(j['name'].toString(), j['country']?.toString() ?? '',
+        j['origin']?.toString() ?? '', strs(j['aliases']), strs(j['weak']), strs(j['types']),
+        j['note']?.toString() ?? '',
+        company: j['company']?.toString() ?? '', models: strs(j['models']),
+        weakModels: strs(j['weak_models']), source: j['source']?.toString() ?? '',
+        custom: custom ?? j['custom'] == true, id: j['id']?.toString());
+  }
 }
+
+/// A brand found on an item: the words that matched and the model, if any.
+typedef BrandHit = (ComponentBrand brand, String words, String model);
 
 class ComponentKb {
   final List<ComponentType> types;
@@ -96,9 +148,7 @@ class ComponentKb {
       ],
       [
         for (final b in ((brandsJson['brands'] as List?) ?? const []).whereType<Map>())
-          ComponentBrand(b['name'].toString(), b['country']?.toString() ?? '',
-              b['origin']?.toString() ?? '', strs(b['aliases']), strs(b['weak']),
-              strs(b['types']), b['note']?.toString() ?? ''),
+          ComponentBrand.fromJson(b, custom: false),
       ],
     );
   }
@@ -127,14 +177,31 @@ class ComponentKb {
         ..sort((a, b) => _rank(a).compareTo(_rank(b)));
   static int _rank(ComponentBrand b) => b.chinese ? 0 : (b.chinaMade ? 1 : 2);
 
-  /// Every brand named in [text]; returns (brand, the words that matched).
-  List<(ComponentBrand, String)> brandsIn(String text, String? typeHint) {
-    final out = <(ComponentBrand, String)>[];
+  /// Every brand named in [text], directly or through one of its models.
+  List<BrandHit> brandsIn(String text, String? typeHint) {
+    final out = <BrandHit>[];
     for (final b in brands) {
-      final m = b.matchIn(text, typeHint);
-      if (m != null) out.add((b, m));
+      final words = b.matchIn(text, typeHint);
+      final model = b.modelIn(text, typeHint, brandSeen: words != null);
+      if (words != null || model != null) out.add((b, words ?? model!, model ?? ''));
     }
     return out;
+  }
+
+  /// "Brand - Model" names for picking a look-alike (Chinese first).
+  List<(ComponentBrand, String)> modelChoices() => [
+        for (final b in brands.where((b) => !b.nonChinese)) ...[
+          (b, ''),
+          for (final m in {...b.models, ...b.weakModels}) (b, m),
+        ],
+      ];
+
+  ComponentBrand? brandNamed(String name) {
+    final n = name.trim().toLowerCase();
+    for (final b in brands) {
+      if (b.name.toLowerCase() == n || b.aliases.any((a) => a.toLowerCase() == n)) return b;
+    }
+    return null;
   }
 }
 
@@ -146,14 +213,17 @@ final _hints = <String, List<RegExp>>{
     RegExp(r'\bSBUS\b', caseSensitive: false), RegExp(r'\bI2C\b'),
     RegExp(r'\bflight\s*controller\b|\bautopilot\b', caseSensitive: false),
   ],
-  'gnss': [RegExp(r'\bGNSS\b|\bRTK\b|\bcompass\b', caseSensitive: false)],
+  'gnss': [RegExp(r'\bGNSS\b|\bRTK\b|\bcompass\b|\bGPS\b', caseSensitive: false)],
   'rc_transmitter': [
     RegExp(r'remote\s*control', caseSensitive: false), RegExp(r'\btransmitter\b', caseSensitive: false),
     RegExp(r'ground\s*(?:control|station)', caseSensitive: false),
   ],
   'esc': [RegExp(r'\bESC\b'), RegExp(r'speed\s*controller', caseSensitive: false)],
-  'motor': [RegExp(r'\b\d{3,4}\s*KV\b', caseSensitive: false), RegExp(r'\bbrushless\b', caseSensitive: false)],
-  'battery': [RegExp(r'\b(?:LiPo|Li-?ion|LiHV)\b', caseSensitive: false), RegExp(r'\b\d{1,2}S\d?P?\b.*\bmAh\b', caseSensitive: false)],
+  'motor': [RegExp(r'\b\d{3,4}\s*KV\b', caseSensitive: false), RegExp(r'\bbrushless\b|\bmotors?\b', caseSensitive: false)],
+  'camera': [RegExp(r'\bcamera\b|\bFPV\s*cam', caseSensitive: false)],
+  'antenna': [RegExp(r'\bantenna', caseSensitive: false)],
+  'frame': [RegExp(r'\bframe\b|\bcarbon\s*arm', caseSensitive: false)],
+  'battery': [RegExp(r'\b(?:LiPo|Li-?ion|LiHV|battery)\b', caseSensitive: false), RegExp(r'\b\d{1,2}S\d?P?\b.*\bmAh\b', caseSensitive: false)],
   'gimbal': [RegExp(r'\bgimbal\b|\bpod\b|\bzoom\b', caseSensitive: false)],
   'thermal': [RegExp(r'\bthermal\b|\bIR\s*camera\b|\bradiometric\b', caseSensitive: false)],
   'video_tx': [RegExp(r'\bVTX\b|video\s*transmitter|\bimage\s*transmission\b', caseSensitive: false)],
@@ -212,7 +282,32 @@ class LabelFinding {
   /// red: proof of a Chinese link | amber: reason for doubt | info: context
   final String level;
   final String title, detail;
-  const LabelFinding(this.level, this.title, this.detail);
+  /// 'lookalike' when the finding is a design match with a Chinese model.
+  final String kind;
+  const LabelFinding(this.level, this.title, this.detail, {this.kind = ''});
+}
+
+/// The item looks like a known model: confirmed by the inspector (after an
+/// image search) or found by comparing the photo with reference photos.
+class LookAlike {
+  final String brand, model, company, country, origin;
+  /// 0..1 photo similarity; 1 when the inspector confirmed it.
+  final double score;
+  final bool confirmed;
+  /// Reference photo id, '' when not from the reference library.
+  final String refId;
+  const LookAlike({required this.brand, this.model = '', this.company = '', this.country = '',
+      this.origin = 'chinese', this.score = 1, this.confirmed = false, this.refId = ''});
+
+  bool get chineseLink => origin != 'non_chinese';
+  String get name => model.isEmpty ? brand : '$brand $model';
+  String get who => company.isNotEmpty ? company : country;
+  int get percent => (score * 100).round();
+
+  /// Photo similarity at or above this counts as "looks the same".
+  static const strong = 0.80;
+  /// ... and at or above this as "looks similar".
+  static const similar = 0.65;
 }
 
 /// What the inspector saw in an image search of the photo.
@@ -229,13 +324,15 @@ class ComponentAnalysis {
   final String text;
   final ComponentType? type;
   final bool typeGuessed;
-  final List<(ComponentBrand, String)> brands;
+  final List<BrandHit> brands;
+  final List<LookAlike> lookAlikes;
   final List<String> models, serials, fccIds;
   final List<LabelFinding> findings;
   final List<(String, String)> catalogueHits; // (marking, Chinese / non-Chinese / ...)
   final ComponentVerdict verdict;
   const ComponentAnalysis({
     required this.text, required this.type, required this.typeGuessed, required this.brands,
+    this.lookAlikes = const [],
     required this.models, required this.serials, required this.fccIds, required this.findings,
     required this.catalogueHits, required this.verdict,
   });
@@ -246,6 +343,7 @@ class ComponentAnalysis {
   String get label {
     final parts = <String>[
       if (brands.isNotEmpty) brands.first.$1.name,
+      if (brands.isNotEmpty && brands.first.$3.isNotEmpty) brands.first.$3,
       if (models.isNotEmpty) models.first,
     ];
     if (parts.isEmpty) return type?.name ?? 'Unidentified component';
@@ -255,7 +353,8 @@ class ComponentAnalysis {
   /// Text search for the same item (used for the web search and the browser).
   String get searchQuery {
     final words = <String>[
-      if (brands.isNotEmpty) brands.first.$2,
+      if (brands.isNotEmpty) brands.first.$1.name,
+      if (brands.isNotEmpty && brands.first.$3.isNotEmpty) brands.first.$3,
       ...models.take(2),
       if (brands.isEmpty && models.isEmpty) ...fccIds.take(1).map((f) => 'FCC ID $f'),
       type?.search ?? 'drone component',
@@ -276,6 +375,7 @@ ComponentAnalysis analyseComponent(
   ImageSearchFinding imageFinding = ImageSearchFinding.none,
   String imageFindingNote = '',
   List<LabelFinding> extraFindings = const [],
+  List<LookAlike> lookAlikes = const [],
 }) {
   final t = text.replaceAll('\r', '');
   final guessed = typeId == null || typeId.isEmpty || typeId == 'other' ? guessType(t) : null;
@@ -334,16 +434,19 @@ ComponentAnalysis analyseComponent(
   }
 
   // Brands.
-  for (final (b, words) in brands) {
+  for (final (b, words, model) in brands) {
+    final what = model.isEmpty ? b.name : '${b.name} $model';
     if (b.chinese) {
-      findings.add(LabelFinding('red', '${b.name} - Chinese company',
-          '"$words" on the item: ${b.name} is based in ${b.country}.'
+      findings.add(LabelFinding('red',
+          model.isEmpty ? '${b.name} - Chinese company' : '$what - Chinese model',
+          '"$words" on the item${model.isEmpty ? '' : ' (model $model of ${b.name})'}: '
+          '${b.who}${b.company.isEmpty ? '' : ' (${b.country})'}.'
           '${b.note.isEmpty ? '' : ' ${b.note}'}'));
     } else if (b.chinaMade) {
-      findings.add(LabelFinding('amber', '${b.name} - made in China',
+      findings.add(LabelFinding('amber', '$what - made in China',
           '"$words" on the item. ${b.note.isEmpty ? 'This brand\'s products are made in China.' : b.note}'));
     } else {
-      findings.add(LabelFinding('info', '${b.name} - ${b.country}',
+      findings.add(LabelFinding('info', '$what - ${b.country}',
           '"$words" on the item. A non-Chinese brand is not a clearance: check where this unit '
           'was made.${b.note.isEmpty ? '' : ' ${b.note}'}'));
     }
@@ -406,6 +509,24 @@ ComponentAnalysis analyseComponent(
     case ImageSearchFinding.none:
       break;
   }
+  // Look-alikes: the item's design matches a known model.
+  for (final l in lookAlikes) {
+    if (!l.chineseLink) {
+      findings.add(LabelFinding('info', 'Looks like ${l.name} (${l.country})',
+          '${l.confirmed ? 'Confirmed by the inspector' : '${l.percent}% photo match'}. '
+          'Not a clearance.', kind: 'lookalike'));
+    } else if (l.confirmed || l.score >= LookAlike.strong) {
+      findings.add(LabelFinding('red',
+          '${l.confirmed ? 'Same design as' : 'Looks the same as'} Chinese model ${l.name}',
+          '${l.confirmed ? 'Confirmed by the inspector after comparing it' : '${l.percent}% match with a reference photo'}. '
+          'Maker: ${l.who}${l.company.isNotEmpty && l.country.isNotEmpty ? ' (${l.country})' : ''}. '
+          'Possibly a Chinese product bought in and re-labelled.', kind: 'lookalike'));
+    } else if (l.score >= LookAlike.similar) {
+      findings.add(LabelFinding('amber', 'Looks similar to Chinese model ${l.name}',
+          '${l.percent}% match with a reference photo of ${l.name} (${l.who}). Compare the two '
+          'and confirm.', kind: 'lookalike'));
+    }
+  }
   findings.addAll(extraFindings);
 
   // Verdict. Never GREEN.
@@ -413,7 +534,10 @@ ComponentAnalysis analyseComponent(
   final ambers = findings.where((f) => f.level == 'amber').toList();
   final identified = brands.isNotEmpty || models.isNotEmpty || catalogueHits.isNotEmpty;
   final ComponentVerdict v;
-  if (reds.isNotEmpty) {
+  if (reds.isNotEmpty && reds.every((f) => f.kind == 'lookalike')) {
+    v = ComponentVerdict('chinese', 'RED', 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE',
+        '${reds.first.title}. ${reds.first.detail} Do not fit until the supplier proves otherwise.');
+  } else if (reds.isNotEmpty) {
     v = ComponentVerdict('chinese', 'RED', 'CHINESE ORIGIN COMPONENT FOUND',
         '${reds.first.title}. Do not fit. Record the finding against the inspection.');
   } else if (ambers.isNotEmpty) {
@@ -435,7 +559,7 @@ ComponentAnalysis analyseComponent(
   return ComponentAnalysis(
     text: t, type: type, typeGuessed: guessed != null, brands: brands,
     models: models.toList(), serials: serials.toList(), fccIds: fccIds, findings: findings,
-    catalogueHits: catalogueHits, verdict: v,
+    catalogueHits: catalogueHits, verdict: v, lookAlikes: lookAlikes,
   );
 }
 
@@ -478,7 +602,7 @@ Future<ComponentWebResult> searchComponentOnline(
   final cn = <String>{}, other = <String>{};
   final statements = <WebHit>[];
   for (final h in hits) {
-    for (final (b, _) in kb.brandsIn(h.text, a.type?.id)) {
+    for (final (b, _, _) in kb.brandsIn(h.text, a.type?.id)) {
       if (b.chinese || b.chinaMade) {
         cn.add(b.name);
       } else {

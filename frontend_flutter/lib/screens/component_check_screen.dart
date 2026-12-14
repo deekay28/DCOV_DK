@@ -11,9 +11,12 @@ import '../services/app_state.dart';
 import '../services/component_photo_check.dart';
 import '../services/ocr_service.dart';
 import '../services/pdf_reports.dart';
+import '../services/visual_match.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/photo_source.dart';
 import '../widgets/report_meta_dialog.dart';
+import 'brands_watchlist_screen.dart';
+import 'reference_photos_screen.dart';
 
 /// Takes or picks a photo of any drone part, reads its text on the phone and
 /// opens [ComponentCheckScreen].
@@ -37,8 +40,10 @@ class ComponentCheckScreen extends StatefulWidget {
   final Uint8List? photo;
   final String photoPath;
   final String readText;
+  /// Photo fingerprint when already worked out (bulk check).
+  final Float32List? embedding;
   const ComponentCheckScreen({super.key, required this.app, this.photo, this.photoPath = '',
-      this.readText = ''});
+      this.readText = '', this.embedding});
 
   @override
   State<ComponentCheckScreen> createState() => _ComponentCheckScreenState();
@@ -55,25 +60,121 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
   String? _webError;
   bool _saved = false;
 
+  // Look-alike check.
+  Float32List? _embedding;
+  List<LookAlike> _auto = const [];
+  LookAlike? _confirmed;
+  bool _matchBusy = false;
+  String _matchNote = '';
+  ReferenceLibrary? _lib;
+  final _similar = TextEditingController();
+  bool _saveAsReference = true;
+
   @override
   void initState() {
     super.initState();
     _analyse();
     _typeId = _a.typeGuessed ? _a.type?.id : null;
+    if (widget.photo != null) _runMatch();
   }
+
+  Future<void> _runMatch() async {
+    setState(() => _matchBusy = true);
+    final app = widget.app;
+    Float32List? e;
+    ReferenceLibrary? lib;
+    var found = <LookAlike>[];
+    try {
+      e = widget.embedding ?? await app.embedder.embed(widget.photo!);
+      lib = await app.references();
+      if (e != null) found = await app.lookAlikesFor(e);
+    } catch (err) {
+      app.embedder.error = 'Photo comparison failed: $err';
+    }
+    if (!mounted) return;
+    setState(() {
+      _embedding = e;
+      _lib = lib;
+      _auto = found;
+      _matchBusy = false;
+      _matchNote = e == null
+          ? (app.embedder.error.isEmpty ? 'This photo could not be compared.' : app.embedder.error)
+          : lib == null || lib.items.isEmpty
+              ? 'No reference photos yet. Mark a look-alike below, or add photos of Chinese models '
+                  'in Reference photos, and later checks compare against them.'
+              : found.isEmpty
+                  ? 'No match among ${lib.items.length} reference photos. A different side of the same '
+                      'product does not match - add reference photos of each side.'
+                  : '';
+      _analyse();
+    });
+  }
+
+  /// "Brand Model" typed or picked -> confirmed look-alike.
+  Future<void> _markSameDesign() async {
+    final raw = _similar.text.trim();
+    if (raw.isEmpty) return;
+    final kb = widget.app.componentKb;
+    ComponentBrand? brand;
+    var model = '';
+    for (final (b, m) in kb.modelChoices()) {
+      if (_choiceLabel(b, m).toLowerCase() == raw.toLowerCase()) {
+        brand = b;
+        model = m;
+      }
+    }
+    if (brand == null) {
+      final hits = kb.brandsIn(raw, null);
+      if (hits.isNotEmpty) {
+        brand = hits.first.$1;
+        model = hits.first.$3.isNotEmpty ? hits.first.$3
+            : raw.replaceFirst(RegExp(RegExp.escape(hits.first.$2), caseSensitive: false), '').trim();
+      }
+    }
+    if (brand == null) {
+      // Not on the watchlist: add it first, so later checks know it too.
+      final parts = raw.split(RegExp(r'\s+'));
+      await editBrand(context, widget.app, presetName: parts.first,
+          presetModel: parts.length > 1 ? parts.sublist(1).join(' ') : '');
+      if (!mounted) return;
+      final hits = kb.brandsIn(raw, null);
+      if (hits.isEmpty) return;
+      brand = hits.first.$1;
+      model = hits.first.$3;
+    }
+    final b = brand;
+    setState(() {
+      _confirmed = LookAlike(brand: b.name, model: model, company: b.company,
+          country: b.country, origin: b.origin, confirmed: true);
+      _analyse();
+    });
+    if (_saveAsReference && widget.photo != null) {
+      final r = await widget.app.addReference(widget.photo!, embedding: _embedding,
+          brand: b.name, model: model, typeId: _a.type?.id ?? '',
+          note: 'Marked as the same design during a check');
+      if (mounted && r != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+            '${context.tr('Saved as a reference photo of')} ${r.name}.')));
+      }
+    }
+  }
+
+  static String _choiceLabel(ComponentBrand b, String m) => m.isEmpty ? b.name : '${b.name} $m';
 
   @override
   void dispose() {
     _text.dispose();
     _imageNote.dispose();
+    _similar.dispose();
     super.dispose();
   }
 
   void _analyse() {
+    final looks = [..._auto, if (_confirmed != null) _confirmed!];
     final a = widget.app.analyseComponentText(_text.text, typeId: _typeId,
-        imageFinding: _imageFinding, imageNote: _imageNote.text.trim());
+        imageFinding: _imageFinding, imageNote: _imageNote.text.trim(), lookAlikes: looks);
     _a = _web == null ? a : widget.app.analyseComponentText(_text.text, typeId: _typeId,
-        imageFinding: _imageFinding, imageNote: _imageNote.text.trim(),
+        imageFinding: _imageFinding, imageNote: _imageNote.text.trim(), lookAlikes: looks,
         extra: _web!.findings(specific: a.identified));
     _saved = false;
   }
@@ -176,7 +277,7 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
         ('Item', a.label),
         ('Part type', a.type?.name ?? '-'),
         ('China risk (type)', a.type == null ? '-' : '${a.type!.riskLabel} - ${a.type!.riskNote}'),
-        ('Brands read', a.brands.map((b) => '${b.$1.name} (${b.$1.country})').join('; ')),
+        ('Brands read', a.brands.map((b) => '${b.$1.name}${b.$3.isEmpty ? '' : ' ${b.$3}'} (${b.$1.who})').join('; ')),
         ('Model / serial', [...a.models, ...a.serials.map((s) => 'S/N $s')].join(', ')),
         ('Text read', a.text.replaceAll('\n', ' | ')),
         if (_imageFinding != ImageSearchFinding.none)
@@ -268,7 +369,56 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
         else
           for (final f in a.findings) _FindingTile(f),
 
-        _Section(context.tr('3. Search online')),
+        _Section(context.tr('3. Does it look like a Chinese model?')),
+        _LookAlikePanel(busy: _matchBusy, note: _matchNote, matches: _auto, lib: _lib,
+            onOpenLibrary: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ReferencePhotosScreen(app: widget.app)))),
+        const SizedBox(height: 12),
+        Text(context.tr('Same design as a Chinese model? (from an image search or your own knowledge)'),
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        if (_confirmed != null)
+          InputChip(
+            avatar: Icon(Icons.flag_rounded, color: DcovColors.forBanner('RED', Theme.of(context).brightness)),
+            label: Text('${_confirmed!.name} \u00b7 ${_confirmed!.who}'),
+            onDeleted: () => setState(() {
+              _confirmed = null;
+              _analyse();
+            }))
+        else ...[
+          Autocomplete<String>(
+            optionsBuilder: (v) {
+              final q = v.text.trim().toLowerCase();
+              if (q.isEmpty) return const Iterable<String>.empty();
+              return widget.app.componentKb.modelChoices()
+                  .map((c) => _choiceLabel(c.$1, c.$2))
+                  .where((l) => l.toLowerCase().contains(q)).take(12);
+            },
+            fieldViewBuilder: (context, ctl, focus, onSubmit) {
+              ctl.addListener(() => _similar.text = ctl.text);
+              return TextField(controller: ctl, focusNode: focus,
+                  decoration: InputDecoration(isDense: true,
+                      labelText: context.tr('Chinese brand and model'),
+                      hintText: 'e.g. Skydroid H12, SIYI MK15'),
+                  onSubmitted: (_) => onSubmit());
+            },
+            onSelected: (v) => _similar.text = v,
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero, dense: true,
+            value: _saveAsReference && widget.photo != null,
+            onChanged: widget.photo == null ? null : (v) => setState(() => _saveAsReference = v ?? false),
+            title: Text(context.tr('Also save this photo as a reference photo of that model')),
+            subtitle: Text(context.tr('Later photos that look like it are flagged automatically.'))),
+          Align(alignment: Alignment.centerRight, child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: DcovColors.forBanner('RED', Theme.of(context).brightness)),
+            onPressed: _markSameDesign,
+            icon: const Icon(Icons.flag_rounded),
+            label: Text(context.tr('MARK AS SAME DESIGN')))),
+        ],
+
+        _Section(context.tr('4. Search online')),
         Text(context.tr('Text search sends only the words above (no photo) to DuckDuckGo.'),
             style: TextStyle(fontSize: 12, color: t.ink2)),
         const SizedBox(height: 8),
@@ -293,7 +443,7 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
         ],
         if (_web != null) _WebResults(_web!, onOpen: _open),
 
-        _Section(context.tr('4. Image search with the photo')),
+        _Section(context.tr('5. Image search with the photo')),
         Text(context.tr('For parts with no readable name: find the same-looking item online and see '
             'who sells it. The photo leaves the phone - you are asked first.'),
             style: TextStyle(fontSize: 12, color: t.ink2)),
@@ -334,7 +484,7 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
         ),
 
         if (a.type != null) ...[
-          _Section('${context.tr('5. Know this part')}: ${a.type!.name}'),
+          _Section('${context.tr('6. Know this part')}: ${a.type!.name}'),
           _TypeCard(type: a.type!, makers: kb.makersOf(a.type!.id)),
         ],
 
@@ -351,6 +501,49 @@ class _ComponentCheckScreenState extends State<ComponentCheckScreen> {
         const SizedBox(height: 24),
       ]),
     );
+  }
+}
+
+class _LookAlikePanel extends StatelessWidget {
+  final bool busy;
+  final String note;
+  final List<LookAlike> matches;
+  final ReferenceLibrary? lib;
+  final VoidCallback onOpenLibrary;
+  const _LookAlikePanel({required this.busy, required this.note, required this.matches,
+      required this.lib, required this.onOpenLibrary});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final b = Theme.of(context).brightness;
+    if (busy) {
+      return Row(children: [
+        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(context.tr('Comparing with reference photos...'))),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final m in matches)
+        Card(child: ListTile(
+          leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(width: 52, height: 52,
+              child: lib != null && lib!.thumb(m.refId).existsSync()
+                  ? Image.file(lib!.thumb(m.refId), fit: BoxFit.cover)
+                  : const Icon(Icons.image_rounded))),
+          title: Text('${m.score >= LookAlike.strong ? context.tr('Looks the same as') : context.tr('Looks similar to')} '
+              '${m.name}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('${m.who}\n${m.percent}% ${context.tr('photo match')}'),
+          isThreeLine: true,
+          trailing: Icon(Icons.flag_rounded, color: DcovColors.forBanner(
+              !m.chineseLink ? 'GREY' : m.score >= LookAlike.strong ? 'RED' : 'YELLOW', b)),
+        )),
+      if (note.isNotEmpty)
+        Text(context.tr(note), style: TextStyle(fontSize: 12.5, color: t.ink2)),
+      Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: onOpenLibrary,
+          icon: const Icon(Icons.photo_library_rounded),
+          label: Text('${context.tr('Reference photos')} (${lib?.items.length ?? 0})'))),
+    ]);
   }
 }
 

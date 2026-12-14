@@ -1,7 +1,7 @@
 name: dcov_field
 description: DCOV - Drone Component Origin Verification, field client.
 publish_to: "none"
-version: 1.6.0+10
+version: 1.7.0+11
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -76,6 +76,9 @@ dependencies:
   # also needs the <queries> https entry added by tool/configure_platforms.py.
   url_launcher: ^6.3.3
   pdf: ^3.12.0
+  # On-device image embeddings (look-alike check). Model: MediaPipe
+  # MobileNetV3-small image embedder (Apache-2.0), assets/models/.
+  tflite_flutter: ^0.12.1
   local_auth: ^3.0.2
 
 dev_dependencies:
@@ -91,5 +94,6 @@ flutter:
     - assets/data/maker_origin.json
     - assets/data/component_brands.json
     - assets/data/drone_components.json
+    - assets/models/image_embedder.tflite
     - assets/branding/app_logo.png
     - assets/branding/app_logo_alt.png

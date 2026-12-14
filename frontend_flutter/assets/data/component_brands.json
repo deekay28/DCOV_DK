@@ -4,6 +4,7 @@
  "brands": [
   {
    "name": "DJI",
+   "company": "SZ DJI Technology Co., Ltd., Shenzhen",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
@@ -12,22 +13,42 @@
     "DJI Innovations"
    ],
    "weak": [],
+   "models": [
+    "Mavic",
+    "Matrice",
+    "Avata",
+    "Zenmuse",
+    "O3 Air Unit"
+   ],
+   "weak_models": [
+    "Mini"
+   ],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Autel Robotics",
+   "company": "Autel Robotics Co., Ltd., Shenzhen",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "Autel"
    ],
    "weak": [],
+   "models": [
+    "EVO Max"
+   ],
+   "weak_models": [
+    "EVO"
+   ],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "T-Motor",
+   "company": "Jiangxi Xintuo Enterprise Co., Ltd., Nanchang",
    "country": "China (Nanchang)",
    "origin": "chinese",
    "aliases": [
@@ -37,15 +58,22 @@
     "Tiger Motor"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Velox",
+    "MN"
+   ],
    "types": [
     "motor",
     "esc",
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Hobbywing",
+   "company": "Shenzhen Hobbywing Technology Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
@@ -54,60 +82,102 @@
     "X-Rotor"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "X6",
+    "X8",
+    "X9",
+    "X11"
+   ],
    "types": [
     "esc",
     "motor"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "SIYI Technology",
+   "company": "SIYI Technology (Shenzhen) Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "SIYI"
    ],
    "weak": [],
+   "models": [
+    "MK15",
+    "HM30",
+    "A8 mini",
+    "ZR10",
+    "ZR30",
+    "ZT30",
+    "ZT6",
+    "MK32"
+   ],
+   "weak_models": [],
    "types": [
     "gimbal",
     "rc_transmitter",
     "video_tx",
     "telemetry"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Skydroid",
+   "company": "Quanzhou Skydroid Technology Co., Ltd., Fujian",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Skydroid"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "H12",
+    "H16",
+    "H30",
+    "T10",
+    "T12",
+    "G20"
+   ],
    "types": [
     "rc_transmitter",
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Holybro",
+   "company": "Holybro Technology Co., Ltd., Shenzhen",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "Holybro"
    ],
    "weak": [],
+   "models": [
+    "Pixhawk 6C",
+    "Pixhawk 6X",
+    "Kakute",
+    "Durandal"
+   ],
+   "weak_models": [],
    "types": [
     "flight_controller",
     "gnss",
     "telemetry",
     "power_module"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Matek Systems",
+   "company": "Matek Systems (China)",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -115,69 +185,106 @@
     "Mateksys"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller",
     "power_module"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "CUAV",
+   "company": "CUAV Tech Inc. (Guangzhou)",
    "country": "China (Guangzhou)",
    "origin": "chinese",
    "aliases": [
     "CUAV"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "V5+",
+    "V5 Nano",
+    "X7",
+    "X7+",
+    "Nora",
+    "Nora+"
+   ],
    "types": [
     "flight_controller",
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "JIYI",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "JIYI"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "K++",
+    "K3A"
+   ],
    "types": [
     "flight_controller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Foxeer",
+   "company": "Shenzhen FOXEER Innovation Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "Foxeer"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Predator",
+    "Reaper"
+   ],
    "types": [
     "camera",
     "antenna",
     "video_tx"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "RunCam",
+   "company": "RunCam Technology (Shenzhen) Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "RunCam"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Phoenix",
+    "Split",
+    "Swift"
+   ],
    "types": [
     "camera"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Caddx / Walksnail",
+   "company": "Caddx Technology (Shenzhen) Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
@@ -185,44 +292,68 @@
     "Walksnail"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Avatar",
+    "Ratel"
+   ],
    "types": [
     "camera",
     "video_tx"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "iFlight",
+   "company": "iFlight Technology Company Limited, Huizhou",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "iFlight"
    ],
    "weak": [],
+   "models": [
+    "Nazgul"
+   ],
+   "weak_models": [
+    "XING",
+    "BLITZ"
+   ],
    "types": [
     "frame",
     "motor",
     "esc"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "EMAX",
+   "company": "Dongguan Yinyan Electric Tech. Ltd. (EMAX), Shenzhen",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "EMAX"
    ],
    "weak": [],
+   "models": [
+    "Tinyhawk"
+   ],
+   "weak_models": [
+    "ECO II"
+   ],
    "types": [
     "motor",
     "esc",
     "servo"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "SunnySky",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -230,13 +361,19 @@
     "Sunny Sky"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "X2212"
+   ],
    "types": [
     "motor"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "BrotherHobby",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -244,13 +381,19 @@
     "Brother Hobby"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Avenger"
+   ],
    "types": [
     "motor"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "MAD Components",
+   "company": "Jiangxi MAD Motor Components Co., Ltd., Nanchang",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -261,27 +404,42 @@
    "weak": [
     "MAD"
    ],
+   "models": [
+    "AMPX",
+    "Fluxer"
+   ],
+   "weak_models": [],
    "types": [
     "motor",
     "esc"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Gemfan",
+   "company": "Ningbo Gemfan Hobby Co., Ltd., Zhejiang",
    "country": "China (Ningbo)",
    "origin": "chinese",
    "aliases": [
     "Gemfan"
    ],
    "weak": [],
+   "models": [
+    "Windancer"
+   ],
+   "weak_models": [
+    "Hurricane"
+   ],
    "types": [
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "HQProp",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -289,40 +447,57 @@
     "HQ Prop"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Xoar",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Xoar"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "RadioMaster",
+   "company": "Remaster Technology (RadioMaster), Shenzhen",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "RadioMaster"
    ],
    "weak": [],
+   "models": [
+    "TX16S"
+   ],
+   "weak_models": [
+    "Boxer",
+    "Zorro"
+   ],
    "types": [
     "rc_transmitter",
     "rc_receiver"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Jumper",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -332,27 +507,39 @@
    "weak": [
     "Jumper"
    ],
+   "models": [],
+   "weak_models": [],
    "types": [
     "rc_transmitter"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "FrSky",
+   "company": "FrSky Electronic Co., Ltd., Wuxi",
    "country": "China (Wuxi)",
    "origin": "chinese",
    "aliases": [
     "FrSky"
    ],
    "weak": [],
+   "models": [
+    "Taranis"
+   ],
+   "weak_models": [
+    "Archer"
+   ],
    "types": [
     "rc_transmitter",
     "rc_receiver"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "FlySky",
+   "company": "Shenzhen Flysky Technology Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
@@ -360,74 +547,118 @@
     "Fly Sky"
    ],
    "weak": [],
+   "models": [
+    "FS-i6",
+    "FS-i6X"
+   ],
+   "weak_models": [
+    "Noble"
+   ],
    "types": [
     "rc_transmitter",
     "rc_receiver"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "BetaFPV",
+   "company": "Shenzhen Baida Moxing Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "BetaFPV"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "ELRS Nano",
+    "Cetus"
+   ],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Happymodel",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Happymodel"
    ],
    "weak": [],
+   "models": [
+    "Mobula"
+   ],
+   "weak_models": [
+    "EP1",
+    "EP2"
+   ],
    "types": [
     "rc_receiver"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "SpeedyBee",
+   "company": "Zhuhai KuaiFeng Technology Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "SpeedyBee"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Master 5"
+   ],
    "types": [
     "flight_controller",
     "esc"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Flywoo",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Flywoo"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Explorer"
+   ],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "HGLRC",
+   "company": "Shenzhen Huagulong Technology Co., Ltd.",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "HGLRC"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Zeus",
+    "Specter"
+   ],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Diatone",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -435,14 +666,18 @@
     "Mamba"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "esc",
     "flight_controller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Team BlackSheep (TBS)",
+   "company": "",
    "country": "Hong Kong, China",
    "origin": "chinese",
    "aliases": [
@@ -454,14 +689,18 @@
    "weak": [
     "TBS"
    ],
+   "models": [],
+   "weak_models": [],
    "types": [
     "rc_receiver",
     "video_tx"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Tattu / Grepow",
+   "company": "Shenzhen Grepow Battery Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
@@ -471,39 +710,51 @@
     "GensAce"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Herewin",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Herewin"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Topotek",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Topotek"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "ViewPro",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -511,24 +762,34 @@
     "Viewport"
    ],
    "weak": [],
+   "models": [
+    "Q10F"
+   ],
+   "weak_models": [],
    "types": [
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Foxtech",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Foxtech"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "XAG",
+   "company": "XAG Co., Ltd., Guangzhou",
    "country": "China (Guangzhou)",
    "origin": "chinese",
    "aliases": [
@@ -536,11 +797,18 @@
     "XAIRCRAFT"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "P100",
+    "V40"
+   ],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "EFT",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -550,13 +818,17 @@
    "weak": [
     "EFT"
    ],
+   "models": [],
+   "weak_models": [],
    "types": [
     "frame"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "InfiRay / iRay",
+   "company": "",
    "country": "China (Yantai)",
    "origin": "chinese",
    "aliases": [
@@ -564,14 +836,18 @@
     "iRay"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "thermal",
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Guide Sensmart",
+   "company": "",
    "country": "China (Wuhan)",
    "origin": "chinese",
    "aliases": [
@@ -579,13 +855,17 @@
     "Guide IR"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "thermal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Hikvision / HIKMICRO",
+   "company": "",
    "country": "China (Hangzhou)",
    "origin": "chinese",
    "aliases": [
@@ -594,27 +874,35 @@
     "Hik Micro"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "thermal",
     "camera"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Dahua",
+   "company": "",
    "country": "China (Hangzhou)",
    "origin": "chinese",
    "aliases": [
     "Dahua"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "camera"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Unicore",
+   "company": "Beijing Unicore Communications, Inc.",
    "country": "China (Beijing)",
    "origin": "chinese",
    "aliases": [
@@ -624,13 +912,17 @@
     "UM960"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Beitian",
+   "company": "",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
@@ -640,13 +932,17 @@
     "BN-280"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Benewake",
+   "company": "",
    "country": "China (Beijing)",
    "origin": "chinese",
    "aliases": [
@@ -657,26 +953,34 @@
     "TF03"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "rangefinder"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Feetech",
+   "company": "",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "Feetech"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "servo"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "KST",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -685,74 +989,109 @@
    "weak": [
     "KST"
    ],
+   "models": [],
+   "weak_models": [],
    "types": [
     "servo"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "ISDT",
+   "company": "",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "ISDT"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "Q6",
+    "K4"
+   ],
    "types": [
     "charger"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "ToolkitRC",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "ToolkitRC"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "M6",
+    "M8"
+   ],
    "types": [
     "charger"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "SkyRC",
+   "company": "SkyRC Technology Co., Ltd., Shenzhen",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "SkyRC"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [
+    "B6",
+    "D100"
+   ],
    "types": [
     "charger"
    ],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Yuneec",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Yuneec"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Hubsan",
+   "company": "",
    "country": "China",
    "origin": "chinese",
    "aliases": [
     "Hubsan"
    ],
    "weak": [],
+   "models": [
+    "Zino"
+   ],
+   "weak_models": [],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "FIMI / Xiaomi",
+   "company": "FIMI (Xiaomi ecosystem), China",
    "country": "China",
    "origin": "chinese",
    "aliases": [
@@ -760,24 +1099,34 @@
     "Xiaomi"
    ],
    "weak": [],
+   "models": [
+    "X8 SE"
+   ],
+   "weak_models": [],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Unit list (Dec 2026)"
   },
   {
    "name": "Insta360",
+   "company": "",
    "country": "China (Shenzhen)",
    "origin": "chinese",
    "aliases": [
     "Insta360"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "camera"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Rockchip",
+   "company": "",
    "country": "China (Fuzhou)",
    "origin": "chinese",
    "aliases": [
@@ -787,13 +1136,17 @@
     "RK3399"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "companion"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "CubePilot / Hex",
+   "company": "",
    "country": "Australia (design); most units made by Hex Technology, China",
    "origin": "china_made",
    "aliases": [
@@ -817,39 +1170,51 @@
     "cube",
     "here"
    ],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller",
     "gnss",
     "rc_transmitter"
    ],
-   "note": "Designed by CubePilot in Australia; most Cube and Here units are manufactured by Hex Technology in China. Cube Blue is the variant assembled in the USA. Treat as having a Chinese link until the supplier proves otherwise."
+   "note": "Designed by CubePilot in Australia; most Cube and Here units are manufactured by Hex Technology in China. Cube Blue is the variant assembled in the USA. Treat as having a Chinese link until the supplier proves otherwise.",
+   "source": "Curated"
   },
   {
    "name": "Pixhawk (open standard)",
+   "company": "",
    "country": "Varies; most boards made in China",
    "origin": "china_made",
    "aliases": [
     "Pixhawk"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller"
    ],
-   "note": "Pixhawk is an open design. Holybro and CUAV (China) make most boards; mRo and ARK Electronics (USA) also make them. Check who made this one."
+   "note": "Pixhawk is an open design. Holybro and CUAV (China) make most boards; mRo and ARK Electronics (USA) also make them. Check who made this one.",
+   "source": "Curated"
   },
   {
    "name": "Lumenier",
+   "company": "",
    "country": "USA (brand); many products made in China",
    "origin": "china_made",
    "aliases": [
     "Lumenier"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [],
-   "note": "US brand; much of its range is manufactured in China."
+   "note": "US brand; much of its range is manufactured in China.",
+   "source": "Curated"
   },
   {
    "name": "u-blox",
+   "company": "",
    "country": "Switzerland",
    "origin": "non_chinese",
    "aliases": [
@@ -861,13 +1226,17 @@
     "NEO-F9P"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gnss"
    ],
-   "note": "The chip is Swiss; the module around it may be Chinese."
+   "note": "The chip is Swiss; the module around it may be Chinese.",
+   "source": "Curated"
   },
   {
    "name": "Septentrio",
+   "company": "",
    "country": "Belgium",
    "origin": "non_chinese",
    "aliases": [
@@ -876,39 +1245,51 @@
     "mosaic-H"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Trimble",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
     "Trimble"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "NovAtel",
+   "company": "",
    "country": "Canada",
    "origin": "non_chinese",
    "aliases": [
     "NovAtel"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "ARK Electronics",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -917,14 +1298,18 @@
     "ARK V6X"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller",
     "gnss"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "mRo (Mayan Robotics)",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -935,24 +1320,32 @@
    "weak": [
     "mRo"
    ],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Freefly Systems",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
     "Freefly"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Auterion",
+   "company": "",
    "country": "Switzerland",
    "origin": "non_chinese",
    "aliases": [
@@ -960,14 +1353,18 @@
     "Skynode"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller",
     "companion"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "ModalAI",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -975,14 +1372,18 @@
     "VOXL"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "flight_controller",
     "companion"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Doodle Labs",
+   "company": "",
    "country": "Singapore / USA",
    "origin": "non_chinese",
    "aliases": [
@@ -990,13 +1391,17 @@
     "Mesh Rider"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "telemetry"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Silvus Technologies",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1004,13 +1409,17 @@
     "StreamCaster"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "telemetry"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Microhard",
+   "company": "",
    "country": "Canada",
    "origin": "non_chinese",
    "aliases": [
@@ -1018,13 +1427,17 @@
     "pDDL"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "telemetry"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "RFDesign",
+   "company": "",
    "country": "Australia",
    "origin": "non_chinese",
    "aliases": [
@@ -1033,13 +1446,17 @@
     "RFDesign"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "telemetry"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "HDZero (Divimath)",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1047,13 +1464,17 @@
     "Divimath"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "video_tx"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "KDE Direct",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1061,15 +1482,19 @@
     "KDEDirect"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "motor",
     "esc",
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "APC Propellers",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1078,26 +1503,34 @@
     "LANDING PRODUCTS"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Mejzlik",
+   "company": "",
    "country": "Czech Republic",
    "origin": "non_chinese",
    "aliases": [
     "Mejzlik"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "propeller"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Teledyne FLIR",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1108,27 +1541,35 @@
     "Hadron"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "thermal",
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Workswell",
+   "company": "",
    "country": "Czech Republic",
    "origin": "non_chinese",
    "aliases": [
     "Workswell"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "thermal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "NextVision",
+   "company": "",
    "country": "Israel",
    "origin": "non_chinese",
    "aliases": [
@@ -1136,52 +1577,68 @@
     "Next Vision"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Trillium Engineering",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
     "Trillium"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Gremsy",
+   "company": "",
    "country": "Vietnam",
    "origin": "non_chinese",
    "aliases": [
     "Gremsy"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "gimbal"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Sony",
+   "company": "",
    "country": "Japan",
    "origin": "non_chinese",
    "aliases": [
     "Sony"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "camera"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "NVIDIA",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1189,26 +1646,34 @@
     "Jetson"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "companion"
    ],
-   "note": "The module is US-designed; carrier board and case may be Chinese."
+   "note": "The module is US-designed; carrier board and case may be Chinese.",
+   "source": "Curated"
   },
   {
    "name": "Raspberry Pi",
+   "company": "",
    "country": "United Kingdom",
    "origin": "non_chinese",
    "aliases": [
     "Raspberry Pi"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "companion"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Qualcomm",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1216,26 +1681,34 @@
     "Snapdragon"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "companion"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Molicel",
+   "company": "",
    "country": "Taiwan",
    "origin": "non_chinese",
    "aliases": [
     "Molicel"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Samsung SDI",
+   "company": "",
    "country": "South Korea",
    "origin": "non_chinese",
    "aliases": [
@@ -1244,13 +1717,17 @@
     "INR18650-35E"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "LG Energy Solution",
+   "company": "",
    "country": "South Korea",
    "origin": "non_chinese",
    "aliases": [
@@ -1258,79 +1735,103 @@
     "LG Energy"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Panasonic",
+   "company": "",
    "country": "Japan",
    "origin": "non_chinese",
    "aliases": [
     "Panasonic"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Amprius",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
     "Amprius"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "battery"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Futaba",
+   "company": "",
    "country": "Japan",
    "origin": "non_chinese",
    "aliases": [
     "Futaba"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "rc_transmitter",
     "servo"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Hitec",
+   "company": "",
    "country": "South Korea",
    "origin": "non_chinese",
    "aliases": [
     "Hitec"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "servo"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Savox",
+   "company": "",
    "country": "Taiwan",
    "origin": "non_chinese",
    "aliases": [
     "Savox"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "servo"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "LightWare",
+   "company": "",
    "country": "South Africa",
    "origin": "non_chinese",
    "aliases": [
@@ -1340,13 +1841,17 @@
     "LW20"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "rangefinder"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "Garmin",
+   "company": "",
    "country": "USA",
    "origin": "non_chinese",
    "aliases": [
@@ -1354,21 +1859,265 @@
     "LIDAR-Lite"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [
     "rangefinder"
    ],
-   "note": ""
+   "note": "",
+   "source": "Curated"
   },
   {
    "name": "ideaForge",
+   "company": "",
    "country": "India",
    "origin": "non_chinese",
    "aliases": [
     "ideaForge"
    ],
    "weak": [],
+   "models": [],
+   "weak_models": [],
    "types": [],
-   "note": "Indian maker; sub-components inside may still be imported - check them."
+   "note": "Indian maker; sub-components inside may still be imported - check them.",
+   "source": "Curated"
+  },
+  {
+   "name": "GEPRC",
+   "company": "Shenzhen Beizao Innovation Technology Co., Ltd.",
+   "country": "China (Shenzhen)",
+   "origin": "chinese",
+   "aliases": [
+    "GEPRC"
+   ],
+   "weak": [],
+   "models": [
+    "Cinelog"
+   ],
+   "weak_models": [
+    "Mark4"
+   ],
+   "types": [
+    "frame",
+    "motor",
+    "flight_controller"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Radiolink",
+   "company": "Shenzhen Radiolink Electronic Co., Ltd.",
+   "country": "China (Shenzhen)",
+   "origin": "chinese",
+   "aliases": [
+    "Radiolink",
+    "RadioLink"
+   ],
+   "weak": [],
+   "models": [
+    "AT9S",
+    "Crossflight"
+   ],
+   "weak_models": [
+    "AT10"
+   ],
+   "types": [
+    "rc_transmitter",
+    "rc_receiver",
+    "flight_controller"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Bonka",
+   "company": "Bonka Co., Ltd.",
+   "country": "China",
+   "origin": "chinese",
+   "aliases": [
+    "Bonka"
+   ],
+   "weak": [],
+   "models": [],
+   "weak_models": [
+    "U2"
+   ],
+   "types": [
+    "battery"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Eachine",
+   "company": "Banggood house brand, Guangzhou",
+   "country": "China (Guangzhou; Banggood house brand)",
+   "origin": "chinese",
+   "aliases": [
+    "Eachine",
+    "Banggood"
+   ],
+   "weak": [],
+   "models": [],
+   "weak_models": [],
+   "types": [
+    "camera",
+    "video_tx"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Tarot",
+   "company": "Tarot-RC, China",
+   "country": "China",
+   "origin": "chinese",
+   "aliases": [
+    "Tarot",
+    "Tarot-RC"
+   ],
+   "weak": [],
+   "models": [
+    "680PRO",
+    "680 PRO"
+   ],
+   "weak_models": [
+    "T960",
+    "X8"
+   ],
+   "types": [
+    "frame",
+    "gimbal",
+    "motor"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Readytosky",
+   "company": "",
+   "country": "China",
+   "origin": "chinese",
+   "aliases": [
+    "Readytosky",
+    "ReadyToSky"
+   ],
+   "weak": [],
+   "models": [
+    "Pixhawk 2.4.8"
+   ],
+   "weak_models": [
+    "S500"
+   ],
+   "types": [
+    "frame",
+    "flight_controller"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Amass",
+   "company": "Changzhou Amass Electronics Co., Ltd., Jiangsu",
+   "country": "China (Changzhou, Jiangsu)",
+   "origin": "chinese",
+   "aliases": [
+    "Amass"
+   ],
+   "weak": [],
+   "models": [],
+   "weak_models": [
+    "XT60",
+    "XT90",
+    "XT30"
+   ],
+   "types": [
+    "power_module"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Skyzone",
+   "company": "",
+   "country": "China",
+   "origin": "chinese",
+   "aliases": [
+    "Skyzone",
+    "SKYZONE"
+   ],
+   "weak": [],
+   "models": [
+    "SKY04X",
+    "SKY04O"
+   ],
+   "weak_models": [],
+   "types": [
+    "video_tx",
+    "camera"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Axisflying",
+   "company": "",
+   "country": "China",
+   "origin": "chinese",
+   "aliases": [
+    "Axisflying",
+    "Axis Flying"
+   ],
+   "weak": [],
+   "models": [],
+   "weak_models": [
+    "Manta"
+   ],
+   "types": [
+    "frame",
+    "motor"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "JHEMCU",
+   "company": "",
+   "country": "China",
+   "origin": "chinese",
+   "aliases": [
+    "JHEMCU"
+   ],
+   "weak": [],
+   "models": [],
+   "weak_models": [
+    "GHF"
+   ],
+   "types": [
+    "flight_controller",
+    "esc"
+   ],
+   "note": "",
+   "source": "Unit list (Dec 2026)"
+  },
+  {
+   "name": "Honeybee",
+   "company": "",
+   "country": "China (reported)",
+   "origin": "chinese",
+   "aliases": [
+    "Honeybee",
+    "Honey Bee"
+   ],
+   "weak": [],
+   "models": [],
+   "weak_models": [],
+   "types": [
+    "propeller"
+   ],
+   "note": "Reported by an inspector's image search as a Chinese propeller maker; not yet confirmed - confirm the company.",
+   "source": "Reported by inspector, to be confirmed"
   }
  ]
 }

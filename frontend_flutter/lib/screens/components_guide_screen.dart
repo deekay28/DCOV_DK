@@ -4,7 +4,10 @@ import '../l10n/strings.dart';
 import '../services/app_state.dart';
 import '../services/component_photo_check.dart';
 import '../theme/dcov_theme.dart';
+import 'brands_watchlist_screen.dart';
+import 'bulk_check_screen.dart';
 import 'component_check_screen.dart';
+import 'reference_photos_screen.dart';
 
 /// What parts each kind of drone has, how likely each is to be Chinese, and
 /// what to check on it. Works offline.
@@ -37,6 +40,29 @@ class _ComponentsGuideScreenState extends State<ComponentsGuideScreen> {
         icon: const Icon(Icons.add_a_photo_rounded),
         label: Text(context.tr('CHECK A PART BY PHOTO'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
+        Row(children: [
+          for (final (icon, label, screen) in <(IconData, String, Widget Function())>[
+            (Icons.burst_mode_rounded, 'Bulk photos / Word file', () => BulkCheckScreen(app: widget.app)),
+            (Icons.list_alt_rounded, 'Chinese brands & models', () => BrandsWatchlistScreen(app: widget.app)),
+            (Icons.photo_library_rounded, 'Reference photos', () => ReferencePhotosScreen(app: widget.app)),
+          ]) Expanded(child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Card(child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen())),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                child: Column(children: [
+                  Icon(icon, color: t.accent, size: 26),
+                  const SizedBox(height: 6),
+                  Text(context.tr(label), textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            )),
+          )),
+        ]),
+        const SizedBox(height: 14),
         Text(context.tr('Choose the type of drone to see the parts it has and how likely each one is '
             'to be Chinese.'), style: TextStyle(color: t.ink2)),
         const SizedBox(height: 10),

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.7.0 (build 11) - Chinese look-alikes, unit brand list, bulk photo check
+
+- **Unit's list of 47 Chinese drone brands** built in, with company names and
+  models (e.g. SIYI MK15 / HM30 / A8 mini / ZT30, Skydroid H12 / H16 / T10 /
+  G20, RadioMaster TX16S, Holybro Pixhawk 6C / Kakute). A model on its own
+  now names the Chinese company. Short model codes only count for the right
+  kind of part; processor names (F405, H743) are not treated as brands.
+- **Chinese brands & models list** on the phone: search it, and add your own
+  brands or models (e.g. a model found by image search). Every later check
+  uses them.
+- **Look-alike check**: each component photo is compared on the phone with
+  reference photos of Chinese models. A close match flags the item -
+  "LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE" - naming the model and
+  company, as a possible re-labelled import. The inspector can also mark an
+  item as the same design as a Chinese model after an image search; that
+  photo is then kept as a reference so later look-alikes are caught
+  automatically. Reference photos can be shared to other phones as a pack.
+  (Matches the same side of a product; not available in the Windows build.)
+- **Bulk photo check**: choose many photos from the gallery, or open a Word
+  file (.docx) - its pictures and the text next to them are checked one by
+  one. Summary of Chinese / doubtful / no link, filter, save all, PDF report
+  with thumbnails.
+
 ## 1.6.0 (build 10) - Photo check for whole drone parts
 
 - **Gallery is back**: every photo button asks "Take a photo" or "Choose from

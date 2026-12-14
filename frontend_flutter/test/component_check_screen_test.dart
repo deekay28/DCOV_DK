@@ -22,6 +22,7 @@ Future<AppState> _app(WidgetTester tester) async {
   late AppState app;
   await tester.runAsync(() async {
     app = AppState(await LocalStore.open());
+    app.referenceDirOverride = Directory.systemTemp.createTempSync('refs');
     await app.catalog.loadBundled();
     final kb = ComponentKb.fromJson(
         jsonDecode(File('assets/data/drone_components.json').readAsStringSync()),
@@ -52,6 +53,8 @@ void main() {
     // The inspector reports what an image search showed: listed as Chinese.
     await tester.scrollUntilVisible(find.text('Listed as Chinese'), 300,
         scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Listed as Chinese'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Listed as Chinese'));
     await tester.pump();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));

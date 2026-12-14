@@ -232,6 +232,75 @@ BRANDS = [
      "Indian maker; sub-components inside may still be imported - check them."),
 ]
 
+# Added from the unit's list "Popular Chinese drone and drone component brands"
+# (Dec 2026). Same tuple layout as BRANDS.
+BRANDS += [
+    ("GEPRC", "China (Shenzhen)", C, ["GEPRC"], [], ["frame", "motor", "flight_controller"], ""),
+    ("Radiolink", "China (Shenzhen)", C, ["Radiolink", "RadioLink"], [], ["rc_transmitter", "rc_receiver", "flight_controller"], ""),
+    ("Bonka", "China", C, ["Bonka"], [], ["battery"], ""),
+    ("Eachine", "China (Guangzhou; Banggood house brand)", C, ["Eachine", "Banggood"], [], ["camera", "video_tx"], ""),
+    ("Tarot", "China", C, ["Tarot", "Tarot-RC"], [], ["frame", "gimbal", "motor"], ""),
+    ("Readytosky", "China", C, ["Readytosky", "ReadyToSky"], [], ["frame", "flight_controller"], ""),
+    ("Amass", "China (Changzhou, Jiangsu)", C, ["Amass"], [], ["power_module"], ""),
+    ("Skyzone", "China", C, ["Skyzone", "SKYZONE"], [], ["video_tx", "camera"], ""),
+    ("Axisflying", "China", C, ["Axisflying", "Axis Flying"], [], ["frame", "motor"], ""),
+    ("JHEMCU", "China", C, ["JHEMCU"], [], ["flight_controller", "esc"], ""),
+    ("Honeybee", "China (reported)", C, ["Honeybee", "Honey Bee"], [], ["propeller"],
+     "Reported by an inspector's image search as a Chinese propeller maker; not yet confirmed - confirm the company."),
+]
+
+# name -> (company, models that identify the brand on their own,
+#          models that count only for a part of this brand's kind)
+UNIT = {
+    "EMAX": ("Dongguan Yinyan Electric Tech. Ltd. (EMAX), Shenzhen", ["Tinyhawk"], ["ECO II"]),
+    "RunCam": ("RunCam Technology (Shenzhen) Co., Ltd.", [], ["Phoenix", "Split", "Swift"]),
+    "SpeedyBee": ("Zhuhai KuaiFeng Technology Co., Ltd.", [], ["Master 5"]),
+    "RadioMaster": ("Remaster Technology (RadioMaster), Shenzhen", ["TX16S"], ["Boxer", "Zorro"]),
+    "T-Motor": ("Jiangxi Xintuo Enterprise Co., Ltd., Nanchang", [], ["Velox", "MN"]),
+    "GEPRC": ("Shenzhen Beizao Innovation Technology Co., Ltd.", ["Cinelog"], ["Mark4"]),
+    "HGLRC": ("Shenzhen Huagulong Technology Co., Ltd.", [], ["Zeus", "Specter"]),
+    "DJI": ("SZ DJI Technology Co., Ltd., Shenzhen", ["Mavic", "Matrice", "Avata", "Zenmuse", "O3 Air Unit"], ["Mini"]),
+    "Autel Robotics": ("Autel Robotics Co., Ltd., Shenzhen", ["EVO Max"], ["EVO"]),
+    "Hobbywing": ("Shenzhen Hobbywing Technology Co., Ltd.", [], ["X6", "X8", "X9", "X11"]),
+    "SIYI Technology": ("SIYI Technology (Shenzhen) Co., Ltd.", ["MK15", "HM30", "A8 mini", "ZR10", "ZR30", "ZT30", "ZT6", "MK32"], []),
+    "Skydroid": ("Quanzhou Skydroid Technology Co., Ltd., Fujian", [], ["H12", "H16", "H30", "T10", "T12", "G20"]),
+    "CUAV": ("CUAV Tech Inc. (Guangzhou)", [], ["V5+", "V5 Nano", "X7", "X7+", "Nora", "Nora+"]),
+    "Holybro": ("Holybro Technology Co., Ltd., Shenzhen", ["Pixhawk 6C", "Pixhawk 6X", "Kakute", "Durandal"], []),
+    "Matek Systems": ("Matek Systems (China)", [], []),
+    "iFlight": ("iFlight Technology Company Limited, Huizhou", ["Nazgul"], ["XING", "BLITZ"]),
+    "Caddx / Walksnail": ("Caddx Technology (Shenzhen) Co., Ltd.", [], ["Avatar", "Ratel"]),
+    "Foxeer": ("Shenzhen FOXEER Innovation Co., Ltd.", [], ["Predator", "Reaper"]),
+    "FrSky": ("FrSky Electronic Co., Ltd., Wuxi", ["Taranis"], ["Archer"]),
+    "FlySky": ("Shenzhen Flysky Technology Co., Ltd.", ["FS-i6", "FS-i6X"], ["Noble"]),
+    "BetaFPV": ("Shenzhen Baida Moxing Co., Ltd.", [], ["ELRS Nano", "Cetus"]),
+    "Tattu / Grepow": ("Shenzhen Grepow Battery Co., Ltd.", [], []),
+    "Unicore": ("Beijing Unicore Communications, Inc.", [], []),
+    "XAG": ("XAG Co., Ltd., Guangzhou", [], ["P100", "V40"]),
+    "Gemfan": ("Ningbo Gemfan Hobby Co., Ltd., Zhejiang", ["Windancer"], ["Hurricane"]),
+    "Radiolink": ("Shenzhen Radiolink Electronic Co., Ltd.", ["AT9S", "Crossflight"], ["AT10"]),
+    "Bonka": ("Bonka Co., Ltd.", [], ["U2"]),
+    "Eachine": ("Banggood house brand, Guangzhou", [], []),
+    "SkyRC": ("SkyRC Technology Co., Ltd., Shenzhen", [], ["B6", "D100"]),
+    "Tarot": ("Tarot-RC, China", ["680PRO", "680 PRO"], ["T960", "X8"]),
+    "Readytosky": ("Readytosky, China", ["Pixhawk 2.4.8"], ["S500"]),
+    "Amass": ("Changzhou Amass Electronics Co., Ltd., Jiangsu", [], ["XT60", "XT90", "XT30"]),
+    "Skyzone": ("Skyzone, China", ["SKY04X", "SKY04O"], []),
+    "Axisflying": ("Axisflying, China", [], ["Manta"]),
+    "MAD Components": ("Jiangxi MAD Motor Components Co., Ltd., Nanchang", ["AMPX", "Fluxer"], []),
+    "JHEMCU": ("JHEMCU, China", [], ["GHF"]),
+    "Flywoo": ("Flywoo, China", [], ["Explorer"]),
+    "Diatone": ("Diatone, China", [], []),
+    "JIYI": ("JIYI, China", [], ["K++", "K3A"]),
+    "ISDT": ("ISDT, China", [], ["Q6", "K4"]),
+    "ToolkitRC": ("ToolkitRC, China", [], ["M6", "M8"]),
+    "Happymodel": ("Happymodel, China", ["Mobula"], ["EP1", "EP2"]),
+    "SunnySky": ("SunnySky, China", [], ["X2212"]),
+    "BrotherHobby": ("BrotherHobby, China", [], ["Avenger"]),
+    "ViewPro": ("ViewPro, China", ["Q10F"], []),
+    "Hubsan": ("Hubsan, China", ["Zino"], []),
+    "FIMI / Xiaomi": ("FIMI (Xiaomi ecosystem), China", ["X8 SE"], []),
+}
+
 def main():
     types = [dict(id=i, name=n, where=w, risk=r, risk_note=rn, look_for=lf, search=s)
              for i, n, w, r, rn, lf, s in TYPES]
@@ -243,8 +312,16 @@ def main():
     brands = []
     for name, country, origin, aliases, weak, tps, note in BRANDS:
         assert set(tps) <= ids, (name, tps)
-        brands.append(dict(name=name, country=country, origin=origin, aliases=aliases,
-                           weak=weak, types=tps, note=note))
+        company, models, weak_models = UNIT.get(name, ("", [], []))
+        if company.lower() in (f"{name}, china".lower(), f"{name.split(' ')[0]}, china".lower()):
+            company = ""  # the list gives no company name, only the country
+        brands.append(dict(name=name, company=company, country=country, origin=origin,
+                           aliases=aliases, weak=weak, models=models, weak_models=weak_models,
+                           types=tps, note=note,
+                           source="Unit list (Dec 2026)" if name in UNIT else
+                           ("Reported by inspector, to be confirmed" if name == "Honeybee" else "Curated")))
+    missing = set(UNIT) - {b["name"] for b in brands}
+    assert not missing, missing
     (OUT / "drone_components.json").write_text(json.dumps(
         {"version": 1, "types": types, "classes": classes}, indent=1, ensure_ascii=False))
     (OUT / "component_brands.json").write_text(json.dumps(

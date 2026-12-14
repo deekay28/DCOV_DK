@@ -1,3 +1,5 @@
+import 'brands_watchlist_screen.dart';
+import 'bulk_check_screen.dart';
 import 'component_check_screen.dart';
 import 'components_guide_screen.dart';
 import 'dart:math' as math;
@@ -53,6 +55,9 @@ class HomeScreen extends StatelessWidget {
       _Tool(Icons.flight_rounded, 'Drone BOM', openBom),
       _Tool(Icons.menu_book_rounded, 'Parts guide',
           () => _push(context, ComponentsGuideScreen(app: app))),
+      _Tool(Icons.burst_mode_rounded, 'Bulk photos', () => _push(context, BulkCheckScreen(app: app))),
+      _Tool(Icons.list_alt_rounded, 'Chinese brands',
+          () => _push(context, BrandsWatchlistScreen(app: app))),
       _Tool(Icons.manage_search_rounded, 'Catalogue', () => onTab(2)),
       _Tool(Icons.history_rounded, 'History', () => onTab(3)),
       _Tool(Icons.insights_rounded, 'Insights', () => onTab(4)),

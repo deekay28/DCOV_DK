@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import 'api_client.dart';
@@ -12,6 +14,7 @@ import 'local_store.dart';
 import 'marking.dart';
 import 'matching.dart';
 import 'component_photo_check.dart';
+import 'visual_match.dart';
 import 'online_lookup.dart';
 import '../widgets/app_logo.dart';
 import 'app_icon.dart';
@@ -253,10 +256,7 @@ class AppState extends ChangeNotifier {
     await _loadAppLockState();
     _armInactivityTimer();
     makerKb.makers.addAll((await MakerKb.loadAsset()).makers);
-    final ck = await ComponentKb.loadAsset();
-    componentKb.types.addAll(ck.types);
-    componentKb.classes.addAll(ck.classes);
-    componentKb.brands.addAll(ck.brands);
+    useComponentKb(await ComponentKb.loadAsset());
 
     try {
       Connectivity().onConnectivityChanged.listen((results) {
@@ -827,6 +827,117 @@ class AppState extends ChangeNotifier {
 
   /// Drone part types and module brands (whole-component photo check).
   final ComponentKb componentKb = ComponentKb([], [], []); // filled in boot()
+  final List<ComponentBrand> _builtinBrands = [];
+
+  /// Loads part types and brands (called by boot(); tests pass their own).
+  void useComponentKb(ComponentKb ck) {
+    componentKb.types
+      ..clear()
+      ..addAll(ck.types);
+    componentKb.classes
+      ..clear()
+      ..addAll(ck.classes);
+    _builtinBrands
+      ..clear()
+      ..addAll(ck.brands);
+    _rebuildBrands();
+  }
+
+  /// Brands and models added on this phone (the unit's own watchlist).
+  List<ComponentBrand> get customBrands {
+    try {
+      return [
+        for (final j in (jsonDecode(store.customBrandsJson) as List).whereType<Map>())
+          ComponentBrand.fromJson(j, custom: true),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // ------------------------------------------------ look-alike photos -- //
+  final ImageEmbedder embedder = ImageEmbedder();
+  ReferenceLibrary? _refs;
+  /// For tests: where reference photos are kept (default: the app's folder).
+  Directory? referenceDirOverride;
+
+  Future<ReferenceLibrary> references() async {
+    if (_refs != null) return _refs!;
+    final base = referenceDirOverride ??
+        Directory('${(await getApplicationDocumentsDirectory()).path}/reference_photos');
+    return _refs = await ReferenceLibrary.open(base);
+  }
+
+  /// Reference photos that look like this one (best first), as look-alikes.
+  Future<List<LookAlike>> lookAlikesFor(Float32List embedding) async {
+    final lib = await references();
+    return [for (final (r, s) in lib.matches(embedding)) r.toLookAlike(s)];
+  }
+
+  /// Saves [photo] as a reference photo of a known model.
+  Future<ReferencePhoto?> addReference(Uint8List photo, {Float32List? embedding,
+      required String brand, String model = '', String typeId = '', String note = ''}) async {
+    final e = embedding ?? await embedder.embed(photo);
+    if (e == null) return null;
+    final b = componentKb.brandNamed(brand);
+    final r = ReferencePhoto(id: _uuid.v4(), brand: b?.name ?? brand.trim(), model: model.trim(),
+        company: b?.company ?? '', country: b?.country ?? '',
+        origin: b?.origin ?? 'chinese', typeId: typeId, note: note, addedBy: currentOperator,
+        addedAt: DateTime.now(), embedding: e);
+    await (await references()).add(r, await thumbnailJpeg(photo));
+    notifyListeners();
+    return r;
+  }
+
+  Future<void> removeReference(String id) async {
+    await (await references()).remove(id);
+    notifyListeners();
+  }
+
+  /// Phone entries for a brand already in the list add their models to it;
+  /// other phone entries are new brands.
+  void _rebuildBrands() {
+    final custom = customBrands;
+    final merged = <ComponentBrand>[];
+    final used = <String>{};
+    for (final b in _builtinBrands) {
+      final extra = custom.where((c) => c.name.toLowerCase() == b.name.toLowerCase()).toList();
+      if (extra.isEmpty) {
+        merged.add(b);
+        continue;
+      }
+      used.addAll(extra.map((e) => e.id));
+      merged.add(ComponentBrand(b.name, b.country, b.origin, b.aliases, b.weak,
+          {...b.types, for (final e in extra) ...e.types}.toList(),
+          [b.note, for (final e in extra) if (e.note.isNotEmpty) e.note].where((x) => x.isNotEmpty).join(' '),
+          company: b.company.isNotEmpty ? b.company : extra.first.company,
+          models: {...b.models, for (final e in extra) ...e.models}.toList(),
+          weakModels: b.weakModels, source: '${b.source} + added on this phone', id: b.id));
+    }
+    componentKb.brands
+      ..clear()
+      ..addAll(custom.where((c) => !used.contains(c.id)))
+      ..addAll(merged);
+  }
+
+  /// The phone entries that add models to a built-in brand.
+  bool isBuiltinBrand(String name) =>
+      _builtinBrands.any((b) => b.name.toLowerCase() == name.trim().toLowerCase());
+
+  /// Adds or replaces (same id) a watchlist entry made on this phone.
+  Future<void> saveCustomBrand(ComponentBrand b) async {
+    final list = customBrands.where((x) => x.id != b.id).toList()..insert(0, b);
+    await store.setCustomBrandsJson(jsonEncode([for (final x in list) x.toJson()]));
+    _rebuildBrands();
+    notifyListeners();
+  }
+
+  Future<void> deleteCustomBrand(String id) async {
+    final list = customBrands.where((x) => x.id != id).toList();
+    await store.setCustomBrandsJson(jsonEncode([for (final x in list) x.toJson()]));
+    _rebuildBrands();
+    notifyListeners();
+  }
 
   /// Catalogue result for one marking ('chinese', 'non_chinese', ...).
   String catalogueResult(String marking) => quickCheck(marking).$2.result;
@@ -835,10 +946,10 @@ class AppState extends ChangeNotifier {
   /// remote...). No side effects.
   ComponentAnalysis analyseComponentText(String text, {String? typeId,
       ImageSearchFinding imageFinding = ImageSearchFinding.none, String imageNote = '',
-      List<LabelFinding> extra = const []}) =>
+      List<LabelFinding> extra = const [], List<LookAlike> lookAlikes = const []}) =>
       analyseComponent(text, kb: componentKb, makers: makerKb, typeId: typeId,
           catalogueCheck: catalogueResult, imageFinding: imageFinding,
-          imageFindingNote: imageNote, extraFindings: extra);
+          imageFindingNote: imageNote, extraFindings: extra, lookAlikes: lookAlikes);
 
   /// Saves a component photo check to History (and the active inspection).
   Future<HistoryEntry> recordComponentCheck(ComponentAnalysis a) async {

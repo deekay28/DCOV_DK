@@ -476,6 +476,10 @@ Future<void> shareCsv(Uint8List bytes, String name) =>
 Future<void> sharePdf(Uint8List bytes, String name) =>
     _shareFile(bytes, name, 'pdf', 'application/pdf');
 
+/// Shares any file (e.g. a reference photo pack).
+Future<void> shareBytes(Uint8List bytes, String name, String ext, String mime) =>
+    _shareFile(bytes, name, ext, mime);
+
 Future<void> _shareFile(Uint8List bytes, String name, String ext, String mime) async {
   final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
   final filename = '${name}_$stamp.$ext'.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
@@ -489,4 +493,59 @@ Future<void> _shareFile(Uint8List bytes, String name, String ext, String mime) a
   await file.writeAsBytes(bytes, flush: true);
   await SharePlus.instance.share(ShareParams(
       files: [XFile(file.path, mimeType: mime)], subject: filename));
+}
+
+/// One photo in a bulk component check report.
+class BulkReportRow {
+  final Uint8List? thumb;
+  final String source, item, type, banner, headline, finding;
+  const BulkReportRow({this.thumb, required this.source, required this.item, required this.type,
+      required this.banner, required this.headline, required this.finding});
+}
+
+Future<Uint8List> buildBulkPdf(List<BulkReportRow> rows, ReportMeta meta,
+    {String logoVariant = 'default', String title = 'Bulk component photo check'}) async {
+  final logo = await _logo(logoVariant);
+  final red = rows.where((r) => r.banner == 'RED').length;
+  final doubt = rows.where((r) => r.headline.startsWith('DOUBTFUL')).length;
+  final doc = pw.Document(title: title, author: kAppName);
+  doc.addPage(pw.MultiPage(
+    theme: _theme(),
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(32),
+    footer: _footer,
+    build: (ctx) => [
+      _header(title, logo, meta, DateTime.now()),
+      pw.SizedBox(height: 12),
+      _verdictBox(red > 0 ? 'RED' : 'YELLOW',
+          red > 0 ? '$red OF ${rows.length} ITEMS FLAGGED CHINESE' : 'NO ITEM PROVEN CHINESE - NOT A CLEARANCE',
+          '$doubt doubtful, ${rows.length - red - doubt} with no Chinese link found. '
+          'Photo checks are screening only: confirm with supplier documents.'),
+      pw.SizedBox(height: 10),
+      for (final r in rows)
+        pw.Container(
+          margin: const pw.EdgeInsets.only(bottom: 6),
+          padding: const pw.EdgeInsets.all(6),
+          decoration: pw.BoxDecoration(
+              border: pw.Border(left: pw.BorderSide(color: _bannerColor(r.banner), width: 3),
+                  top: const pw.BorderSide(color: _rule, width: 0.5),
+                  bottom: const pw.BorderSide(color: _rule, width: 0.5),
+                  right: const pw.BorderSide(color: _rule, width: 0.5))),
+          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.SizedBox(width: 70, height: 70, child: r.thumb == null
+                ? pw.Container(color: const PdfColor.fromInt(0xFFF3F5FA))
+                : pw.Image(pw.MemoryImage(r.thumb!), fit: pw.BoxFit.contain)),
+            pw.SizedBox(width: 8),
+            pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text(_s(r.headline), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold,
+                  color: _bannerColor(r.banner))),
+              pw.Text(_s('${r.item}  -  ${r.type}'), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+              pw.Text(_s(r.finding), style: const pw.TextStyle(fontSize: 8)),
+              pw.Text(_s(r.source), style: const pw.TextStyle(fontSize: 7, color: _ink2)),
+            ])),
+          ]),
+        ),
+    ],
+  ));
+  return doc.save();
 }
