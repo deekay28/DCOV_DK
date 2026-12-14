@@ -407,7 +407,7 @@ class _CatalogueCard extends StatelessWidget {
             tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 900),
             curve: Curves.easeOutCubic,
             builder: (context, k, _) => CustomPaint(
-              painter: _DonutPainter([for (final p in parts) (p.$2.toDouble(), p.$3)], k, t.panel2),
+              painter: DonutPainter([for (final p in parts) (p.$2.toDouble(), p.$3)], k, t.panel2),
               child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('$total', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
                 Text(context.tr('records'), style: TextStyle(fontSize: 11, color: t.ink2)),
@@ -446,11 +446,11 @@ class _CatalogueCard extends StatelessWidget {
   }
 }
 
-class _DonutPainter extends CustomPainter {
+class DonutPainter extends CustomPainter {
   final List<(double, Color)> parts;
   final double progress;
   final Color track;
-  _DonutPainter(this.parts, this.progress, this.track);
+  DonutPainter(this.parts, this.progress, this.track);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -472,7 +472,7 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) => old.progress != progress || old.parts != parts;
+  bool shouldRepaint(DonutPainter old) => old.progress != progress || old.parts != parts;
 }
 
 class _RecentCard extends StatelessWidget {

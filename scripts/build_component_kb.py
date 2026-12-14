@@ -132,7 +132,7 @@ BRANDS = [
     ("DJI", "China (Shenzhen)", C, ["DJI", "Da-Jiang", "DJI Innovations"], [], [], ""),
     ("Autel Robotics", "China (Shenzhen)", C, ["Autel"], [], [], ""),
     ("T-Motor", "China (Nanchang)", C, ["T-Motor", "TMotor", "T MOTOR", "Tiger Motor"], [], ["motor", "esc", "propeller"], ""),
-    ("Hobbywing", "China (Shenzhen)", C, ["Hobbywing", "XRotor", "X-Rotor"], [], ["esc", "motor"], ""),
+    ("Hobbywing", "China (Shenzhen)", C, ["Hobbywing", "XRotor", "X-Rotor"], [], ["esc", "motor", "propeller"], ""),
     ("SIYI Technology", "China (Shenzhen)", C, ["SIYI"], [], ["gimbal", "rc_transmitter", "video_tx", "telemetry"], ""),
     ("Skydroid", "China", C, ["Skydroid"], [], ["rc_transmitter", "gimbal"], ""),
     ("Holybro", "China (Shenzhen)", C, ["Holybro"], [], ["flight_controller", "gnss", "telemetry", "power_module"], ""),
@@ -161,7 +161,7 @@ BRANDS = [
     ("HGLRC", "China", C, ["HGLRC"], [], [], ""),
     ("Diatone", "China", C, ["Diatone", "Mamba"], [], ["esc", "flight_controller"], ""),
     ("Team BlackSheep (TBS)", "Hong Kong, China", C, ["Team BlackSheep", "TBS Crossfire", "Crossfire", "TBS Tracer"], ["TBS"], ["rc_receiver", "video_tx"], ""),
-    ("Tattu / Grepow", "China (Shenzhen)", C, ["Tattu", "Grepow", "Gens Ace", "GensAce"], [], ["battery"], ""),
+    ("Tattu / Gens Ace", "China (Shenzhen)", C, ["Tattu", "Grepow", "Gens Ace", "GensAce"], [], ["battery"], ""),
     ("Herewin", "China", C, ["Herewin"], [], ["battery"], ""),
     ("Topotek", "China", C, ["Topotek"], [], ["gimbal"], ""),
     ("ViewPro", "China", C, ["ViewPro", "Viewport"], [], ["gimbal"], ""),
@@ -182,7 +182,7 @@ BRANDS = [
     ("SkyRC", "China", C, ["SkyRC"], [], ["charger"], ""),
     ("Yuneec", "China", C, ["Yuneec"], [], [], ""),
     ("Hubsan", "China", C, ["Hubsan"], [], [], ""),
-    ("FIMI / Xiaomi", "China", C, ["FIMI", "Xiaomi"], [], [], ""),
+    ("FIMI", "China", C, ["FIMI", "Xiaomi"], [], [], ""),
     ("Insta360", "China (Shenzhen)", C, ["Insta360"], [], ["camera"], ""),
     ("Rockchip", "China (Fuzhou)", C, ["Rockchip", "RK3588", "RK3566", "RK3399"], [], ["companion"], ""),
     ("CubePilot / Hex", "Australia (design); most units made by Hex Technology, China", M,
@@ -245,8 +245,6 @@ BRANDS += [
     ("Skyzone", "China", C, ["Skyzone", "SKYZONE"], [], ["video_tx", "camera"], ""),
     ("Axisflying", "China", C, ["Axisflying", "Axis Flying"], [], ["frame", "motor"], ""),
     ("JHEMCU", "China", C, ["JHEMCU"], [], ["flight_controller", "esc"], ""),
-    ("Honeybee", "China (reported)", C, ["Honeybee", "Honey Bee"], [], ["propeller"],
-     "Reported by an inspector's image search as a Chinese propeller maker; not yet confirmed - confirm the company."),
 ]
 
 # name -> (company, models that identify the brand on their own,
@@ -261,7 +259,7 @@ UNIT = {
     "HGLRC": ("Shenzhen Huagulong Technology Co., Ltd.", [], ["Zeus", "Specter"]),
     "DJI": ("SZ DJI Technology Co., Ltd., Shenzhen", ["Mavic", "Matrice", "Avata", "Zenmuse", "O3 Air Unit"], ["Mini"]),
     "Autel Robotics": ("Autel Robotics Co., Ltd., Shenzhen", ["EVO Max"], ["EVO"]),
-    "Hobbywing": ("Shenzhen Hobbywing Technology Co., Ltd.", [], ["X6", "X8", "X9", "X11"]),
+    "Hobbywing": ("Shenzhen Hobbywing Technology Co., Ltd.", ["XRotor", "X6 Plus", "X8 Plus", "X9 Plus", "X11 Plus"], ["X6", "X8", "X9", "X11"]),
     "SIYI Technology": ("SIYI Technology (Shenzhen) Co., Ltd.", ["MK15", "HM30", "A8 mini", "ZR10", "ZR30", "ZT30", "ZT6", "MK32"], []),
     "Skydroid": ("Quanzhou Skydroid Technology Co., Ltd., Fujian", [], ["H12", "H16", "H30", "T10", "T12", "G20"]),
     "CUAV": ("CUAV Tech Inc. (Guangzhou)", [], ["V5+", "V5 Nano", "X7", "X7+", "Nora", "Nora+"]),
@@ -273,8 +271,8 @@ UNIT = {
     "FrSky": ("FrSky Electronic Co., Ltd., Wuxi", ["Taranis"], ["Archer"]),
     "FlySky": ("Shenzhen Flysky Technology Co., Ltd.", ["FS-i6", "FS-i6X"], ["Noble"]),
     "BetaFPV": ("Shenzhen Baida Moxing Co., Ltd.", [], ["ELRS Nano", "Cetus"]),
-    "Tattu / Grepow": ("Shenzhen Grepow Battery Co., Ltd.", [], []),
-    "Unicore": ("Beijing Unicore Communications, Inc.", [], []),
+    "Tattu / Gens Ace": ("Shenzhen Grepow Battery Co., Ltd.", [], []),
+    "Unicore": ("Beijing Unicore Communications, Inc.", ["UM980", "UM982"], []),
     "XAG": ("XAG Co., Ltd., Guangzhou", [], ["P100", "V40"]),
     "Gemfan": ("Ningbo Gemfan Hobby Co., Ltd., Zhejiang", ["Windancer"], ["Hurricane"]),
     "Radiolink": ("Shenzhen Radiolink Electronic Co., Ltd.", ["AT9S", "Crossflight"], ["AT10"]),
@@ -289,7 +287,7 @@ UNIT = {
     "MAD Components": ("Jiangxi MAD Motor Components Co., Ltd., Nanchang", ["AMPX", "Fluxer"], []),
     "JHEMCU": ("JHEMCU, China", [], ["GHF"]),
     "Flywoo": ("Flywoo, China", [], ["Explorer"]),
-    "Diatone": ("Diatone, China", [], []),
+    "Diatone": ("Diatone, China", [], ["Mamba"]),
     "JIYI": ("JIYI, China", [], ["K++", "K3A"]),
     "ISDT": ("ISDT, China", [], ["Q6", "K4"]),
     "ToolkitRC": ("ToolkitRC, China", [], ["M6", "M8"]),
@@ -298,7 +296,7 @@ UNIT = {
     "BrotherHobby": ("BrotherHobby, China", [], ["Avenger"]),
     "ViewPro": ("ViewPro, China", ["Q10F"], []),
     "Hubsan": ("Hubsan, China", ["Zino"], []),
-    "FIMI / Xiaomi": ("FIMI (Xiaomi ecosystem), China", ["X8 SE"], []),
+    "FIMI": ("FIMI (Xiaomi ecosystem), China", ["X8 SE"], []),
 }
 
 def main():
@@ -318,8 +316,7 @@ def main():
         brands.append(dict(name=name, company=company, country=country, origin=origin,
                            aliases=aliases, weak=weak, models=models, weak_models=weak_models,
                            types=tps, note=note,
-                           source="Unit list (Dec 2026)" if name in UNIT else
-                           ("Reported by inspector, to be confirmed" if name == "Honeybee" else "Curated")))
+                           source="Unit list (Dec 2026)" if name in UNIT else "Curated"))
     missing = set(UNIT) - {b["name"] for b in brands}
     assert not missing, missing
     (OUT / "drone_components.json").write_text(json.dumps(

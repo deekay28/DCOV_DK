@@ -357,7 +357,8 @@ class ComponentAnalysis {
       if (brands.isNotEmpty && brands.first.$3.isNotEmpty) brands.first.$3,
       ...models.take(2),
       if (brands.isEmpty && models.isEmpty) ...fccIds.take(1).map((f) => 'FCC ID $f'),
-      type?.search ?? 'drone component',
+      if (brands.isEmpty && models.isEmpty && fccIds.isEmpty) ...distinctiveWords(text),
+      if (type != null && type!.id != 'other') type!.search else 'drone part',
     ];
     return words.join(' ');
   }
@@ -596,8 +597,8 @@ class ComponentWebResult {
 }
 
 Future<ComponentWebResult> searchComponentOnline(
-    FreeOriginLookup lookup, ComponentKb kb, ComponentAnalysis a) async {
-  final q = a.searchQuery;
+    FreeOriginLookup lookup, ComponentKb kb, ComponentAnalysis a, {String? query}) async {
+  final q = (query ?? '').trim().isEmpty ? a.searchQuery : query!.trim();
   final hits = await lookup.webSearch(q);
   final cn = <String>{}, other = <String>{};
   final statements = <WebHit>[];
@@ -618,8 +619,6 @@ Future<ComponentWebResult> searchComponentOnline(
 class ImageSearchLinks {
   /// Upload pages (the inspector picks the photo there - it leaves the phone).
   static final googleLens = Uri.parse('https://lens.google.com/');
-  static final bingVisual = Uri.parse('https://www.bing.com/visualsearch');
-  static final yandexImages = Uri.parse('https://yandex.com/images/');
 
   /// Picture results for the words read off the item (text only is sent).
   static Uri googleImages(String q) => Uri.parse('https://www.google.com/search')
@@ -628,4 +627,141 @@ class ImageSearchLinks {
       .replace(queryParameters: {'q': q, 'iax': 'images', 'ia': 'images'});
   static Uri fccSearch(String fccId) =>
       Uri.parse('https://fccid.io/${Uri.encodeComponent(fccId)}');
+}
+
+// ------------------------------------------------ image-search reading -- //
+final _chineseShopRe = RegExp(
+    r'aliexpress|alibaba|made-in-china|dhgate|banggood|taobao|\b1688\b|tmall|\btemu\b|\bjd\.com',
+    caseSensitive: false);
+
+/// What an image-search results page (Google Lens) says about the photo: the
+/// brands and models named in the results, Chinese marketplaces selling it,
+/// and "made in China" statements. Read from the page text on the phone.
+class ImageSearchReading {
+  /// (brand, most-named model or '', number of result lines naming it),
+  /// most-named first.
+  final List<(ComponentBrand, String, int)> brands;
+  final int chineseShops, madeInChina;
+  /// Result lines that name the top brand (evidence to show the inspector).
+  final List<String> evidence;
+  const ImageSearchReading(this.brands, this.chineseShops, this.madeInChina, this.evidence);
+
+  static const empty = ImageSearchReading([], 0, 0, []);
+  bool get isEmpty => brands.isEmpty && chineseShops == 0 && madeInChina == 0;
+  (ComponentBrand, String, int)? get top => brands.isEmpty ? null : brands.first;
+  String get topName {
+    final t = top;
+    if (t == null) return '';
+    return t.$2.isEmpty ? t.$1.name : '${t.$1.name} ${t.$2}';
+  }
+
+  /// The Chinese brand the item looks like, when the results point to one.
+  (ComponentBrand, String, int)? get chineseMatch {
+    final t = top;
+    if (t == null || t.$1.nonChinese) return null;
+    return t;
+  }
+
+  List<LabelFinding> findings() {
+    final out = <LabelFinding>[];
+    final t = top;
+    if (t != null) {
+      final (b, model, n) = t;
+      final name = model.isEmpty ? b.name : '${b.name} $model';
+      final rivals = brands.skip(1).where((x) => x.$3 >= n).toList();
+      final seen = evidence.isEmpty ? '' : ' e.g. "${evidence.first}".';
+      if (!b.nonChinese) {
+        final strong = b.chinese && (n >= 2 || model.isNotEmpty) && rivals.every((r) => !r.$1.nonChinese);
+        out.add(LabelFinding(strong ? 'red' : 'amber',
+            strong ? 'Image search: looks like Chinese ${b.chinese ? 'model' : 'product'} $name'
+                : b.chinese ? 'Image search: may be Chinese $name'
+                    : 'Image search: looks like $name - made in China',
+            'Named in $n image-search result${n == 1 ? '' : 's'}$seen Maker: ${b.who}'
+            '${b.company.isNotEmpty ? ' (${b.country})' : ''}. The same-looking item is sold as this '
+            '${b.chinese ? 'Chinese' : 'China-made'} product - possibly bought in and re-labelled.',
+            kind: 'lookalike'));
+      } else {
+        out.add(LabelFinding('info', 'Image search: looks like $name (${b.country})',
+            'Named in $n result${n == 1 ? '' : 's'}.$seen A non-Chinese brand is not a clearance.'));
+      }
+      for (final (ob, om, on) in brands.skip(1).take(3)) {
+        if (ob.nonChinese) continue;
+        out.add(LabelFinding('amber',
+            'Image search also names Chinese ${om.isEmpty ? ob.name : '${ob.name} $om'}',
+            'Named in $on result${on == 1 ? '' : 's'}. Maker: ${ob.who}.'));
+      }
+    }
+    if (chineseShops >= 2) {
+      out.add(LabelFinding('amber', 'Image search: sold on Chinese marketplaces',
+          '$chineseShops results are from AliExpress, Alibaba, Made-in-China or similar sellers.'));
+    }
+    if (madeInChina > 0) {
+      out.add(LabelFinding(t != null && !t.$1.nonChinese ? 'red' : 'amber',
+          'Image search: results say "made in China"',
+          '$madeInChina result${madeInChina == 1 ? '' : 's'} for the same-looking item say it is made in China.',
+          kind: 'lookalike'));
+    }
+    if (out.isEmpty) {
+      out.add(const LabelFinding('info', 'Image search: no known brand in the results',
+          'The results name no brand on the watchlist. Look at them yourself, then add the brand '
+          'you see under "Same design as a Chinese model".'));
+    }
+    return out;
+  }
+}
+
+/// Reads the text of an image-search results page.
+ImageSearchReading readImageSearch(ComponentKb kb, String pageText, {String? typeId}) {
+  final counts = <String, int>{};
+  final byName = <String, ComponentBrand>{};
+  final modelCounts = <String, Map<String, int>>{};
+  final evidence = <String, List<String>>{};
+  var shops = 0, mic = 0;
+  final seenLines = <String>{};
+  for (final raw in pageText.split('\n')) {
+    final line = raw.trim();
+    if (line.length < 3 || line.length > 400 || !seenLines.add(line.toLowerCase())) continue;
+    if (_chineseShopRe.hasMatch(line)) shops++;
+    if (_madeInChinaRe.hasMatch(line)) mic++;
+    for (final (b, _, model) in kb.brandsIn(line, typeId)) {
+      counts[b.name] = (counts[b.name] ?? 0) + 1;
+      byName[b.name] = b;
+      if (model.isNotEmpty) {
+        final m = modelCounts.putIfAbsent(b.name, () => {});
+        m[model] = (m[model] ?? 0) + 1;
+      }
+      final ev = evidence.putIfAbsent(b.name, () => []);
+      if (ev.length < 4) ev.add(line.length > 120 ? '${line.substring(0, 117)}...' : line);
+    }
+  }
+  final names = counts.keys.toList()
+    ..sort((a, b) {
+      final c = counts[b]!.compareTo(counts[a]!);
+      if (c != 0) return c;
+      // On a tie the Chinese brand goes first: the safer reading.
+      return (byName[a]!.nonChinese ? 1 : 0).compareTo(byName[b]!.nonChinese ? 1 : 0);
+    });
+  String bestModel(String n) {
+    final m = modelCounts[n];
+    if (m == null || m.isEmpty) return '';
+    return (m.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+  }
+  return ImageSearchReading(
+    [for (final n in names) (byName[n]!, bestModel(n), counts[n]!)],
+    shops, mic, names.isEmpty ? const [] : evidence[names.first]!,
+  );
+}
+
+/// Words worth searching for when no brand or model was recognised: the
+/// longest letter+digit codes read on the item (e.g. "43.1E-203").
+List<String> distinctiveWords(String text) {
+  final out = <String>[];
+  for (final m in RegExp(r'[A-Za-z0-9][A-Za-z0-9\-_./]{3,24}').allMatches(text)) {
+    final w = m.group(0)!.replaceAll(RegExp(r'[./\-]+$'), '');
+    if (!RegExp(r'\d').hasMatch(w) || _portWords.contains(w.toUpperCase())) continue;
+    if (RegExp(r'^\d+$').hasMatch(w)) continue;
+    if (!out.contains(w)) out.add(w);
+  }
+  out.sort((a, b) => b.length.compareTo(a.length));
+  return out.take(2).toList();
 }

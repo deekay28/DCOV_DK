@@ -9,6 +9,7 @@ import '../services/pdf_reports.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/report_meta_dialog.dart';
 import '../widgets/verdict_widgets.dart';
+import 'bulk_check_screen.dart';
 
 /// Whole-drone check: load a parts list (BOM), check every line offline,
 /// show a PASS / REVIEW / FAIL scorecard, export it as a signed PDF.
@@ -180,6 +181,15 @@ class _BomScreenState extends State<BomScreen> {
       const SizedBox(height: 10),
       OutlinedButton.icon(onPressed: _sample, icon: const Icon(Icons.auto_awesome_rounded),
           label: Text(context.tr('TRY SAMPLE DRONE'))),
+      const SizedBox(height: 18),
+      Text(context.tr('No parts list? Check the drone\'s parts from photos instead'),
+          style: const TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      ElevatedButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => BulkCheckScreen(app: widget.app))),
+          icon: const Icon(Icons.photo_library_rounded),
+          label: Text(context.tr('BULK PHOTOS / WORD FILE'))),
       if (_error != null) ...[
         const SizedBox(height: 14),
         Container(

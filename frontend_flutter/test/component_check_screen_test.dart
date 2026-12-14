@@ -50,11 +50,15 @@ void main() {
     expect(find.textContaining('DOUBTFUL'), findsOneWidget);
     expect(find.textContaining('Make in India'), findsWidgets);
 
-    // The inspector reports what an image search showed: listed as Chinese.
-    await tester.scrollUntilVisible(find.text('Listed as Chinese'), 300,
-        scrollable: find.byType(Scrollable).first);
+    // The image-search card is at the top, with the one-tap Lens button.
+    expect(find.text('IMAGE SEARCH (GOOGLE LENS)'), findsOneWidget);
+    expect(find.text('Yandex Images'), findsNothing);
+
+    // The inspector used the Google app and reports what it showed.
+    await tester.tap(find.text('Used the Google app instead?'));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('Listed as Chinese'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Listed as Chinese'));
     await tester.pump();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));

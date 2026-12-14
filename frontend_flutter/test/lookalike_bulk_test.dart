@@ -183,6 +183,80 @@ void main() {
     });
   });
 
+  group('image search and corrected list', () {
+    test('unit list matches the printed sheet; no Honeybee', () {
+      final unit = kb.brands.where((b) => b.source.startsWith('Unit list')).toList();
+      expect(unit.length, 47);
+      expect(kb.brands.any((b) => b.name.toLowerCase().contains('honeybee')), isFalse);
+      final names = unit.map((b) => b.name).toSet();
+      expect(names, containsAll(['Tattu / Gens Ace', 'FIMI', 'Hobbywing', 'Unicore', 'Diatone']));
+      final hw = kb.brands.firstWhere((b) => b.name == 'Hobbywing');
+      expect(hw.models, containsAll(['XRotor', 'X6 Plus']));
+      expect(kb.brands.firstWhere((b) => b.name == 'Unicore').models, contains('UM980'));
+    });
+
+    test('Google Lens page text names the Chinese product (propeller)', () {
+      const page = 'Visual matches\n'
+          'This looks like a Hobbywing X6 Plus 2480 folding drone propeller with hub, commonly used on agricultural drones.\n'
+          'Hobbywing 2480 CW X6 Plus Propeller - Robu.in\n'
+          'HOBBYWING X6 PLUS 2480 Folding Propeller CW/CCW | AliExpress\n'
+          'Agricultural drone propeller 24 inch | Alibaba.com\n'
+          'Shop now\nFree delivery';
+      final r = readImageSearch(kb, page, typeId: 'propeller');
+      expect(r.top!.$1.name, 'Hobbywing');
+      expect(r.topName, 'Hobbywing X6 Plus');
+      expect(r.top!.$3, 3);
+      expect(r.chineseShops, 2);
+      final f = r.findings();
+      expect(f.first.level, 'red');
+      expect(f.first.title, contains('Hobbywing X6 Plus'));
+      final a = analyseComponent('43.1E-203', kb: kb, typeId: 'propeller', extraFindings: f);
+      expect(a.verdict.result, 'chinese');
+      expect(a.verdict.headline, 'LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE');
+    });
+
+    test('Lens results: made-in-China brand is doubtful, non-Chinese brand is not flagged', () {
+      final cube = readImageSearch(kb, 'Cube Orange+ autopilot by CubePilot\nCubePilot Cube Orange',
+          typeId: 'flight_controller');
+      expect(cube.findings().first.level, 'amber');
+      final ub = readImageSearch(kb, 'u-blox ZED-F9P GNSS module\nu-blox F9P board', typeId: 'gnss');
+      expect(ub.top!.$1.name, 'u-blox');
+      expect(ub.findings().where((f) => f.level != 'info'), isEmpty);
+    });
+
+    test('empty results say so', () {
+      final r = readImageSearch(kb, 'Visual matches\nShop now', typeId: 'propeller');
+      expect(r.isEmpty, isTrue);
+      expect(r.findings().single.level, 'info');
+    });
+
+    test('web search words use the code read on the item, not "drone component"', () {
+      final a = analyseComponent('43.1E-203\n43.1E-203', kb: kb);
+      expect(a.searchQuery, contains('43.1E-203'));
+      expect(a.searchQuery, isNot(contains('drone component')));
+    });
+
+    testWidgets('removing a brand needs an administrator; restore brings it back', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      await tester.runAsync(() async {
+        final app = AppState(await LocalStore.open());
+        app.useComponentKb(_kb());
+        final skydroid = app.componentKb.brands.firstWhere((b) => b.name == 'Skydroid');
+        expect(await app.removeBrand(skydroid), isFalse); // not signed in
+        expect(app.componentKb.brands.any((b) => b.name == 'Skydroid'), isTrue);
+        await app.createFirstLocalAdmin('admin', 'Str0ng-pass-1234');
+        expect(app.canEditWatchlist, isTrue);
+        expect(await app.removeBrand(skydroid), isTrue);
+        expect(app.componentKb.brands.any((b) => b.name == 'Skydroid'), isFalse);
+        expect(app.removedBrands.single.name, 'Skydroid');
+        expect(app.analyseComponentText('Skydroid H12').verdict.result, isNot('chinese'));
+        expect(await app.restoreBrand('Skydroid'), isTrue);
+        expect(app.analyseComponentText('Skydroid H12').verdict.result, 'chinese');
+      });
+    });
+  });
+
   group('Word file', () {
     test('pictures come out in order with their captions', () {
       final png = Uint8List.fromList(img.encodePng(img.Image(width: 4, height: 4)));

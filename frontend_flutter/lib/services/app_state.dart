@@ -914,10 +914,57 @@ class AppState extends ChangeNotifier {
           models: {...b.models, for (final e in extra) ...e.models}.toList(),
           weakModels: b.weakModels, source: '${b.source} + added on this phone', id: b.id));
     }
+    final hidden = hiddenBrands.map((h) => h.toLowerCase()).toSet();
     componentKb.brands
       ..clear()
       ..addAll(custom.where((c) => !used.contains(c.id)))
-      ..addAll(merged);
+      ..addAll(merged.where((b) => !hidden.contains(b.name.toLowerCase())));
+  }
+
+  /// Built-in brands removed from the watchlist on this phone.
+  List<String> get hiddenBrands {
+    try {
+      return (jsonDecode(store.hiddenBrandsJson) as List).whereType<String>().toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Built-in entries that are removed on this phone (for "restore").
+  List<ComponentBrand> get removedBrands {
+    final hidden = hiddenBrands.map((h) => h.toLowerCase()).toSet();
+    return _builtinBrands.where((b) => hidden.contains(b.name.toLowerCase())).toList();
+  }
+
+  /// Removing or restoring watchlist entries changes what is flagged, so it
+  /// needs an administrator or database manager (server or offline account).
+  bool get canEditWatchlist => canImportOnDevice;
+
+  /// Removes a watchlist entry: a phone entry is deleted, a built-in one is
+  /// hidden (it can be restored). Returns false without the right sign-in.
+  Future<bool> removeBrand(ComponentBrand b) async {
+    if (!canEditWatchlist) return false;
+    if (b.custom) {
+      await deleteCustomBrand(b.id);
+      return true;
+    }
+    final names = {...hiddenBrands, b.name}.toList();
+    await store.setHiddenBrandsJson(jsonEncode(names));
+    // Models added on this phone to that brand go with it.
+    final rest = customBrands.where((c) => c.name.toLowerCase() != b.name.toLowerCase()).toList();
+    await store.setCustomBrandsJson(jsonEncode([for (final x in rest) x.toJson()]));
+    _rebuildBrands();
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> restoreBrand(String name) async {
+    if (!canEditWatchlist) return false;
+    final names = hiddenBrands.where((h) => h.toLowerCase() != name.toLowerCase()).toList();
+    await store.setHiddenBrandsJson(jsonEncode(names));
+    _rebuildBrands();
+    notifyListeners();
+    return true;
   }
 
   /// The phone entries that add models to a built-in brand.

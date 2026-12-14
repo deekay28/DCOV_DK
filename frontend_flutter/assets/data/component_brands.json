@@ -82,7 +82,13 @@
     "X-Rotor"
    ],
    "weak": [],
-   "models": [],
+   "models": [
+    "XRotor",
+    "X6 Plus",
+    "X8 Plus",
+    "X9 Plus",
+    "X11 Plus"
+   ],
    "weak_models": [
     "X6",
     "X8",
@@ -91,7 +97,8 @@
    ],
    "types": [
     "esc",
-    "motor"
+    "motor",
+    "propeller"
    ],
    "note": "",
    "source": "Unit list (Dec 2026)"
@@ -667,7 +674,9 @@
    ],
    "weak": [],
    "models": [],
-   "weak_models": [],
+   "weak_models": [
+    "Mamba"
+   ],
    "types": [
     "esc",
     "flight_controller"
@@ -699,7 +708,7 @@
    "source": "Curated"
   },
   {
-   "name": "Tattu / Grepow",
+   "name": "Tattu / Gens Ace",
    "company": "Shenzhen Grepow Battery Co., Ltd.",
    "country": "China (Shenzhen)",
    "origin": "chinese",
@@ -912,7 +921,10 @@
     "UM960"
    ],
    "weak": [],
-   "models": [],
+   "models": [
+    "UM980",
+    "UM982"
+   ],
    "weak_models": [],
    "types": [
     "gnss"
@@ -1090,7 +1102,7 @@
    "source": "Unit list (Dec 2026)"
   },
   {
-   "name": "FIMI / Xiaomi",
+   "name": "FIMI",
    "company": "FIMI (Xiaomi ecosystem), China",
    "country": "China",
    "origin": "chinese",
@@ -2100,24 +2112,6 @@
    ],
    "note": "",
    "source": "Unit list (Dec 2026)"
-  },
-  {
-   "name": "Honeybee",
-   "company": "",
-   "country": "China (reported)",
-   "origin": "chinese",
-   "aliases": [
-    "Honeybee",
-    "Honey Bee"
-   ],
-   "weak": [],
-   "models": [],
-   "weak_models": [],
-   "types": [
-    "propeller"
-   ],
-   "note": "Reported by an inspector's image search as a Chinese propeller maker; not yet confirmed - confirm the company.",
-   "source": "Reported by inspector, to be confirmed"
   }
  ]
 }

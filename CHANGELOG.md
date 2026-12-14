@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.8.0 (build 12) - Image search inside the app, corrected brand list
+
+- **Image search in one tap:** IMAGE SEARCH (GOOGLE LENS) sends the photo to Google Lens
+  inside the app (after a warning). The app reads the results page and names the brand and
+  model it finds on the watchlist, e.g. "Looks like Chinese Hobbywing X6 Plus", with the result
+  lines as evidence and a count of Chinese marketplace listings. A Chinese match turns the check
+  red ("LOOKS LIKE A CHINESE MODEL - TREAT AS CHINESE"); FLAG AS ... confirms it and saves the
+  photo as a reference. Fallback: open in the Google app and paste what it showed.
+- Bing and Yandex buttons removed.
+- **Web search by words:** the search words are shown and can be edited; they use the code read
+  on the item or the name the image search found, never just "drone component". Results say
+  plainly which watchlist brands or "made in China" statements they contain.
+- **Brand list corrected against the unit's printed sheet:** Honeybee removed (not on the list);
+  Hobbywing gets XRotor / X6 Plus and propellers; "Tattu / Gens Ace", "FIMI", Unicore UM980 /
+  UM982 and Diatone Mamba as printed.
+- **Watchlist dashboard:** origin chart, unit-list / model / phone counts, Chinese makers by kind
+  of part.
+- **Remove / restore watchlist entries** (administrator or database manager sign-in, offline
+  account works). Removed built-in entries can be restored from the "Removed" filter.
+- **Drone BOM check:** BULK PHOTOS / WORD FILE button for drones without a parts list.
+
 ## 1.7.0 (build 11) - Chinese look-alikes, unit brand list, bulk photo check
 
 - **Unit's list of 47 Chinese drone brands** built in, with company names and
