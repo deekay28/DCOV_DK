@@ -1040,12 +1040,51 @@ class AppState extends ChangeNotifier {
   Future<OnlineLookupResult> onlineLookupMarking(String marking,
       {bool web = true, bool notify = true}) async {
     recordActivity();
-    final r = await freeLookup.lookupMarking(marking, online: web && networkUp);
+    // The connectivity flag can say "none" on a working network (VPN,
+    // captive Wi-Fi, some phones): when web search is wanted, just try it.
+    final r = await freeLookup.lookupMarking(marking, online: web);
+    await _noteLookupInHistory(marking, r);
     if (notify && r.chineseFound) {
       pushNotification(level: 'error', title: 'Chinese origin found',
           body: '"$marking": ${r.verdict.headline}. ${r.summary}', route: 'history');
     }
     return r;
+  }
+
+  /// Writes the lookup result into the History entry of that marking (the
+  /// latest one not found in the catalogue), so History, Insights and reports
+  /// show what was found instead of "no catalogue match".
+  Future<void> _noteLookupInHistory(String marking, OnlineLookupResult r) async {
+    final n = normalizePart(marking);
+    final i = history.indexWhere((h) => h.normalized == n &&
+        DateTime.now().difference(h.at).inHours < 24 &&
+        (h.result == 'not_found' || h.remarks.isNotEmpty));
+    if (i < 0) return;
+    final c = r.components.isEmpty ? null : r.components.first;
+    final who = c == null || c.manufacturer.isEmpty ? ''
+        : '${c.manufacturer}${c.manufacturerCountry.isEmpty ? '' : ' (${c.manufacturerCountry})'}';
+    final src = r.via == 'web' ? 'Online search' : 'Offline maker table';
+    final String remark;
+    switch (r.verdict.result) {
+      case 'chinese':
+        remark = '$src: CHINESE - ${who.isEmpty ? r.verdict.headline : 'made by $who'}';
+      case 'non_chinese_online':
+        remark = '$src: ${who.isEmpty ? 'non-Chinese maker' : 'made by $who'} - no Chinese link '
+            'found (not in catalogue, not a clearance)';
+      case 'unknown_origin':
+        remark = '$src: ${who.isEmpty ? 'maker found' : who} - origin unknown';
+      default:
+        remark = '$src: no maker or origin found${r.notes.isEmpty ? '' : ' (${r.notes.first})'}';
+    }
+    final h = history[i];
+    history[i] = h.copyWith(
+      remarks: remark,
+      componentName: h.componentName.isEmpty && who.isNotEmpty ? who : null,
+      result: r.chineseFound ? 'chinese' : r.verdict.result == 'unknown_origin' ? 'unknown_origin' : null,
+      banner: r.chineseFound ? 'RED' : r.verdict.banner == 'YELLOW' ? 'YELLOW' : null,
+    );
+    await store.saveHistory(history);
+    notifyListeners();
   }
 
   Future<void> _queuePendingScan(Map<String, dynamic> payload) async {

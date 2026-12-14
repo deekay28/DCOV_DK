@@ -114,6 +114,9 @@ class HistoryEntry {
   /// Inspection this check was made under ('' = none). Local inspections
   /// (no server) have ids starting with 'L-'.
   final String inspectionId;
+  /// What was found after the catalogue: online / maker-table lookup result
+  /// for a marking that is not in the catalogue ('' = none).
+  final String remarks;
 
   HistoryEntry({
     required this.at, required this.raw, required this.normalized,
@@ -121,17 +124,17 @@ class HistoryEntry {
     this.componentId = '', this.componentName = '', this.mode = 'manual',
     this.synced = false, this.clientUuid = '', this.scanId = '',
     this.status = 'local_only', this.banner = '', this.operator = '',
-    this.inspectionId = '',
+    this.inspectionId = '', this.remarks = '',
   });
 
   HistoryEntry copyWith({bool? synced, String? scanId, String? status, String? result,
-      String? banner}) => HistoryEntry(
+      String? banner, String? remarks, String? componentName}) => HistoryEntry(
         at: at, raw: raw, normalized: normalized, result: result ?? this.result,
         method: method, score: score, componentId: componentId,
-        componentName: componentName, mode: mode, synced: synced ?? this.synced,
+        componentName: componentName ?? this.componentName, mode: mode, synced: synced ?? this.synced,
         clientUuid: clientUuid, scanId: scanId ?? this.scanId,
         status: status ?? this.status, banner: banner ?? this.banner, operator: operator,
-        inspectionId: inspectionId,
+        inspectionId: inspectionId, remarks: remarks ?? this.remarks,
       );
 
   Map<String, dynamic> toJson() => {
@@ -141,6 +144,7 @@ class HistoryEntry {
         'mode': mode, 'synced': synced, 'client_uuid': clientUuid,
         'scan_id': scanId, 'status': status, 'banner': banner, 'operator': operator,
         if (inspectionId.isNotEmpty) 'inspection_id': inspectionId,
+        if (remarks.isNotEmpty) 'remarks': remarks,
       };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> j) => HistoryEntry(
@@ -159,6 +163,7 @@ class HistoryEntry {
         banner: j['banner'] as String? ?? '',
         operator: j['operator'] as String? ?? '',
         inspectionId: j['inspection_id'] as String? ?? '',
+        remarks: j['remarks'] as String? ?? '',
       );
 }
 

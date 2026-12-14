@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -13,6 +14,7 @@ import 'package:dcov_field/screens/reports_screen.dart';
 import 'package:dcov_field/services/app_state.dart';
 import 'package:dcov_field/services/local_reports.dart';
 import 'package:dcov_field/services/local_store.dart';
+import 'package:dcov_field/services/online_lookup.dart';
 import 'package:dcov_field/services/pdf_reports.dart';
 import 'package:dcov_field/theme/dcov_theme.dart';
 
@@ -113,5 +115,24 @@ void main() {
         home: LocalInspectionDetail(app: app, insp: app.localInspections.first)));
     await tester.pump();
     expect(find.text('SIGN OFF'), findsOneWidget);
+  });
+
+  testWidgets('a marking not in the catalogue gets the lookup result as a History remark', (tester) async {
+    final app = await _app(tester);
+    await tester.runAsync(() async {
+      app.makerKb.makers.addAll(MakerKb.fromJson(
+          jsonDecode(File('assets/data/maker_origin.json').readAsStringSync())).makers);
+      await app.verify('GD32F405RGT6');
+      expect(app.history.first.result, 'not_found');
+      final r = await app.onlineLookupMarking('GD32F405RGT6', web: false, notify: false);
+      expect(r.chineseFound, isTrue);
+      final h = app.history.first;
+      expect(h.result, 'chinese');
+      expect(h.banner, 'RED');
+      expect(h.remarks, contains('CHINESE'));
+      expect(h.remarks, contains('GigaDevice'));
+      final pdf = await buildHistoryPdf(app.history, const ReportMeta(unit: 'U', inspector: 'I', subject: 'S', remarks: ''));
+      expect(String.fromCharCodes(pdf.take(4)), '%PDF');
+    });
   });
 }

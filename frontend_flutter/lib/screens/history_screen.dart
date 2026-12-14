@@ -90,10 +90,17 @@ class HistoryScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12)),
                       child: Icon(verdictIcon(banner), color: color, size: 22)),
                   title: Text(h.raw, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13.5)),
-                  subtitle: Text(
-                      '${h.componentName.isNotEmpty ? h.componentName : 'no catalogue match'} \u00b7 '
-                      '${h.method} \u00b7 ${h.score.toStringAsFixed(0)}% \u00b7 ${h.mode}',
-                      style: TextStyle(fontSize: 11.5, color: t.ink2)),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                        h.method == 'none' || h.score == 0
+                            ? '${h.componentName.isNotEmpty ? h.componentName : 'Not in catalogue'} \u00b7 ${h.mode}'
+                            : '${h.componentName.isNotEmpty ? h.componentName : 'no catalogue match'} \u00b7 '
+                              '${h.method} \u00b7 ${h.score.toStringAsFixed(0)}% \u00b7 ${h.mode}',
+                        style: TextStyle(fontSize: 11.5, color: t.ink2)),
+                    if (h.remarks.isNotEmpty)
+                      Text(h.remarks, style: TextStyle(fontSize: 11.5, color: color,
+                          fontWeight: FontWeight.w600)),
+                  ]),
                   trailing: Column(mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Text(fmt.format(h.at),

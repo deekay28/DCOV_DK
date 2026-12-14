@@ -178,6 +178,27 @@ pw.Widget _footer(pw.Context ctx) => pw.Container(
         'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
         style: const pw.TextStyle(fontSize: 7.5, color: _ink2)));
 
+/// Column widths from the content: a column is never narrower than its
+/// longest word (so "DOUBTFUL" or "CHINESE" never breaks mid-word), and long
+/// text columns get more room.
+Map<int, pw.TableColumnWidth> _autoWidths(List<String> headers, List<List<String>> rows) {
+  final out = <int, pw.TableColumnWidth>{};
+  for (var c = 0; c < headers.length; c++) {
+    var longest = 0, total = 0, n = 0;
+    for (final cell in [headers[c], for (final r in rows) if (c < r.length) r[c]]) {
+      for (final w in cell.split(RegExp(r'\s+'))) {
+        if (w.length > longest) longest = w.length;
+      }
+      total += cell.length;
+      n++;
+    }
+    final avg = n == 0 ? 0 : total / n;
+    final weight = [longest.clamp(3, 22).toDouble(), (avg.clamp(0, 90)) / 2.6].reduce((a, b) => a > b ? a : b);
+    out[c] = pw.FlexColumnWidth(weight);
+  }
+  return out;
+}
+
 pw.Widget _verdictBox(String banner, String headline, String sub) => pw.Container(
     width: double.infinity,
     padding: const pw.EdgeInsets.all(12),
@@ -339,16 +360,28 @@ Future<Uint8List> buildHistoryPdf(List<HistoryEntry> items, ReportMeta meta,
         headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
         headerDecoration: const pw.BoxDecoration(color: _navy),
         cellStyle: const pw.TextStyle(fontSize: 7.5),
-        headers: ['When', 'Marking', 'Component', 'Result', 'Match', 'Mode', 'Operator'],
+        headers: ['When', 'Marking', 'Component', 'Result', 'Remarks', 'Mode', 'Operator'],
+        columnWidths: const {0: pw.FlexColumnWidth(1.5), 1: pw.FlexColumnWidth(2), 2: pw.FlexColumnWidth(2),
+          3: pw.FlexColumnWidth(1.4), 4: pw.FlexColumnWidth(3), 5: pw.FlexColumnWidth(1.1),
+          6: pw.FlexColumnWidth(1.2)},
         data: [
           for (final h in items) [
             _fmt.format(h.at), _s(h.raw),
-            _s(h.componentName.isEmpty ? 'no catalogue match' : h.componentName),
+            _s(h.componentName.isEmpty ? 'Not in catalogue' : h.componentName),
             switch (banner(h)) { 'RED' => 'CHINESE', 'GREEN' => 'NON-CHINESE',
-              'YELLOW' => 'UNKNOWN', _ => 'NOT FOUND' },
-            '${h.method} ${h.score.toStringAsFixed(0)}%', h.mode, _s(h.operator),
+              'YELLOW' => 'DOUBTFUL', _ => 'NOT FOUND' },
+            _s([
+              if (h.remarks.isNotEmpty) h.remarks,
+              if (h.method != 'none' && h.score > 0) 'Catalogue ${h.method} ${h.score.toStringAsFixed(0)}%',
+            ].join('. ')),
+            h.mode, _s(h.operator),
           ],
         ],
+        cellDecoration: (index, data, rowNum) =>
+            index == 3 && rowNum > 0 && '$data' != 'NOT FOUND'
+                ? pw.BoxDecoration(color: _bannerBg('$data' == 'CHINESE' ? 'RED'
+                    : '$data' == 'NON-CHINESE' ? 'GREEN' : 'YELLOW'))
+                : const pw.BoxDecoration(),
         oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)),
       ),
       _signatures(meta),
@@ -454,6 +487,7 @@ Future<Uint8List> buildTablePdf(TableReport r, ReportMeta meta, {String logoVari
             cellStyle: const pw.TextStyle(fontSize: 7.5),
             headers: t.headers.map(_s).toList(),
             data: [for (final row in t.rows) row.map(_s).toList()],
+            columnWidths: _autoWidths(t.headers, t.rows),
             oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)),
             cellDecoration: t.resultColumn < 0 ? null : (index, data, rowNum) =>
                 index == t.resultColumn && rowNum > 0 && _resultBanner('$data') != 'GREY'

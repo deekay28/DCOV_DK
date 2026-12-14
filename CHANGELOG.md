@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.1 (build 13) - Fixes: PDF columns, History remarks, web search switch
+
+- **PDF reports:** columns are now sized to their content, so short labels like DOUBTFUL or
+  CHINESE no longer break into pieces. The History PDF has a Remarks column.
+- **History:** a marking not in the catalogue now shows what the online / maker-table lookup
+  found (e.g. "Online search: CHINESE - made by GigaDevice (China)") instead of
+  "no catalogue match 0%"; a Chinese result turns the entry red and counts in Insights.
+- **Web search switch:** the search is tried whenever it is switched on, even when the phone
+  wrongly reports no connection (VPN, some Wi-Fi); it never runs when switched off.
+
 ## 1.8.0 (build 12) - Image search inside the app, corrected brand list
 
 - **Image search in one tap:** IMAGE SEARCH (GOOGLE LENS) sends the photo to Google Lens
