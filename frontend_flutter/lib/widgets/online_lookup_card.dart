@@ -28,8 +28,10 @@ class OnlineLookupCard extends StatelessWidget {
   final String? error;
   final String marking;
   final VoidCallback? onSearch;
+  /// Opens the search inside the app and reads the results page.
+  final VoidCallback? onSearchHere;
   const OnlineLookupCard({super.key, this.result, this.busy = false, this.error,
-      this.marking = '', this.onSearch});
+      this.marking = '', this.onSearch, this.onSearchHere});
 
   @override
   Widget build(BuildContext context) {
@@ -63,22 +65,28 @@ class OnlineLookupCard extends StatelessWidget {
                 color: DcovColors.forBanner('YELLOW', b)))),
         if (!busy && onSearch != null) ...[
           const SizedBox(height: 10),
+          if (onSearchHere != null && marking.trim().isNotEmpty) ...[
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                onPressed: onSearchHere,
+                icon: const Icon(Icons.travel_explore, size: 18),
+                label: Text(context.tr('SEARCH THE WEB HERE')))),
+            const SizedBox(height: 4),
+            Text(context.tr('Opens the results in the app and reads them for the maker and any China link.'),
+                style: TextStyle(fontSize: 11.5, color: t.ink2)),
+            const SizedBox(height: 8),
+          ],
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: onSearch,
-                icon: const Icon(Icons.travel_explore, size: 18),
-                label: Text(context.tr(r == null ? 'SEARCH ONLINE' : 'SEARCH AGAIN'))),
-            if (marking.trim().isNotEmpty) OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                onPressed: () => _open(context, FreeOriginLookup.browserSearchUri(marking)),
-                icon: const Icon(Icons.open_in_browser, size: 18),
-                label: Text(context.tr('SEARCH IN BROWSER'))),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(context.tr(r == null ? 'QUICK SEARCH' : 'SEARCH AGAIN'))),
             if (marking.trim().isNotEmpty) OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: () => _open(context, FreeOriginLookup.googleSearchUri(marking)),
-                icon: const Icon(Icons.search, size: 18),
-                label: Text(context.tr('SEARCH ON GOOGLE'))),
+                icon: const Icon(Icons.open_in_browser, size: 18),
+                label: Text(context.tr('OPEN IN BROWSER'))),
           ]),
         ],
         if (r != null && !busy) ...[

@@ -190,8 +190,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('CHINESE ORIGIN COMPONENT FOUND'), findsOneWidget);
     expect(find.text('CHINESE ORIGIN'), findsOneWidget);
-    expect(find.text('SEARCH IN BROWSER'), findsOneWidget);
-    expect(find.text('SEARCH ON GOOGLE'), findsOneWidget);
+    expect(find.text('SEARCH AGAIN'), findsOneWidget);
+    expect(find.text('OPEN IN BROWSER'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

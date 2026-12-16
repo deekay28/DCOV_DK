@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.9.1 (build 15) - Field-test fixes: barcodes, chip photos, web search
+
+- **Barcode / 2-D code on a module:** when the scanned code is a serial or lot number (as on
+  u-blox NEO-M8P / ZED-F9P modules, e.g. A78000045850203), the app now says so ("This code is a
+  serial / lot number, not the part number") with CHIP PHOTO and TYPE THE LABEL buttons, and no
+  longer wastes a web search on it. The scan itself was always read correctly.
+- **Chip photo (OCR):** only text that looks like a part number is checked. Serial numbers,
+  maker names (u-blox, UBLOX AG), copyright lines, logo noise (MOOO00000O) and ordinary words
+  (SENSOR, CHIPS ...) are shown separately as "other text read" and are not checked. A photo
+  with several chips checks up to 8 part numbers.
+- **Web search:** DuckDuckGo now answers automatic searches with an "are you human" check (HTTP
+  202). The app pauses automatic searches for 15 minutes when this happens and offers SEARCH THE
+  WEB HERE: Google results open inside the app and are read for you, then USE RESULTS IN THE
+  CHECK. Nothing is bypassed and nothing is paid for.
+- **Check screen:** tile labels and helper text no longer get cut off on small screens or with
+  large system text (SCAN CODE / CHIP PHOTO, "Other lines (optional)").
+- 9 new automated tests from the field photos (151 in all).
+
 ## 1.9.0 (build 14) - New look, theme colours, built-in reference photos, stricter verdicts
 
 - **New Home (as in the approved mock-up):** "Offline ready" in the header; a Today card in the

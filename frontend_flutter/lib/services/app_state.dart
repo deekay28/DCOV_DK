@@ -1112,6 +1112,19 @@ class AppState extends ChangeNotifier {
     return r;
   }
 
+  /// Origin lookup from a results page the inspector opened in the app.
+  Future<OnlineLookupResult> onlineLookupFromPage(String marking, String pageText,
+      {String engine = 'Google'}) async {
+    recordActivity();
+    final r = await freeLookup.lookupFromPageText(marking, pageText, engine: engine);
+    await _noteLookupInHistory(marking, r);
+    if (r.chineseFound) {
+      pushNotification(level: 'error', title: 'Chinese origin found',
+          body: '"$marking": ${r.verdict.headline}. ${r.summary}', route: 'history');
+    }
+    return r;
+  }
+
   /// Writes the lookup result into the History entry of that marking (the
   /// latest one not found in the catalogue), so History, Insights and reports
   /// show what was found instead of "no catalogue match".

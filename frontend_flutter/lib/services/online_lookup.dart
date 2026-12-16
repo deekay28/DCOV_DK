@@ -203,6 +203,23 @@ class MakerKb {
 
 // --------------------------------------------------------------------------- //
 // DuckDuckGo HTML results (keyless)
+/// Splits the visible text of a results page into result-sized pieces: a
+/// line that names the marking together with the two lines after it (title,
+/// address, snippet). The search box line is left out.
+List<WebHit> pageTextHits(String pageText, String marking) {
+  final lines = pageText.split(RegExp(r'[\r\n]+')).map((l) => l.trim())
+      .where((l) => l.isNotEmpty).toList();
+  final query = FreeOriginLookup.browserQuery(marking).toUpperCase();
+  final out = <WebHit>[];
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    if (l.toUpperCase() == query || l.toUpperCase().contains('MANUFACTURER COUNTRY OF ORIGIN')) continue;
+    final end = (i + 3).clamp(0, lines.length);
+    out.add(WebHit(l, '', lines.sublist(i + 1, end).join(' ')));
+  }
+  return out;
+}
+
 class WebHit {
   final String title, url, snippet;
   WebHit(this.title, this.url, this.snippet);
@@ -347,6 +364,47 @@ class FreeOriginLookup {
         consultedSources: consulted, notes: notes);
   }
 
+  /// The same reading as [lookupMarking], but on the text of a results page
+  /// the inspector opened in the app (Google or DuckDuckGo). Nothing extra is
+  /// sent: the page was already on the screen.
+  Future<OnlineLookupResult> lookupFromPageText(String marking, String pageText,
+      {String engine = 'Google'}) async {
+    final m = marking.trim();
+    final norm = normalizePart(m);
+    final comps = <OnlineComponent>[];
+    final notes = <String>[];
+    final pre = kb.byPartNumber(m);
+    if (pre != null) {
+      final (maker, prefix) = pre;
+      comps.add(OnlineComponent(
+        partNumber: m, manufacturer: maker.maker, manufacturerCountry: maker.country,
+        isChinese: maker.chinese ? 'YES' : 'NO', confidence: maker.chinese ? 85 : 70,
+        chineseLink: maker.chinese ? 'Made by ${maker.maker}, a company based in ${maker.country}' : '',
+        evidence: 'Part-number prefix "$prefix" identifies ${maker.maker} '
+            '(${maker.country}) - offline maker table.',
+      ));
+    }
+    final hits = pageTextHits(pageText, m);
+    final key = norm.length > 8 ? norm.substring(0, norm.length - 2) : norm;
+    final relevant = hits.where((h) => normalizePart(h.text).contains(key)).toList();
+    if (relevant.isEmpty) {
+      notes.add('The $engine results on screen did not mention this exact marking - '
+          'check the spelling, or scroll and read again.');
+    } else {
+      notes.add('Read ${relevant.length} $engine result(s) that mention "$m".');
+    }
+    comps.addAll(await _fromWeb(m, relevant, pre?.$1));
+    final v = classifyOnline(comps);
+    final summary = comps.isEmpty
+        ? 'No maker identified for "$m".'
+        : v.result == 'chinese'
+            ? 'China link found for "$m".'
+            : 'Maker identified for "$m"; no China link found.';
+    return OnlineLookupResult(query: m, via: 'web', summary: summary, components: comps,
+        consultedSources: [OnlineSource('$engine results page (searched in the app)', '')],
+        notes: notes);
+  }
+
   Future<List<OnlineComponent>> _fromWeb(String marking, List<WebHit> relevant,
       MakerEntry? known) async {
     final out = <OnlineComponent>[];
@@ -419,7 +477,17 @@ class FreeOriginLookup {
   /// Keyless DuckDuckGo text search (the query text only is sent).
   Future<List<WebHit>> webSearch(String query) => _search(query);
 
+  /// Set when the search engine asked for a human check; automatic searches
+  /// stop until then.
+  DateTime? _pausedUntil;
+  bool get webPaused => _pausedUntil != null && DateTime.now().isBefore(_pausedUntil!);
+
+  static const humanCheckNote = 'The automatic web search is paused: DuckDuckGo asked for a '
+      '"are you human" check. Tap SEARCH THE WEB HERE - the results open in the app and are '
+      'read for you.';
+
   Future<List<WebHit>> _search(String query) async {
+    if (webPaused) throw OnlineLookupException(humanCheckNote);
     final http.Response r;
     try {
       r = await _http.post(Uri.parse('https://html.duckduckgo.com/html/'),
@@ -431,9 +499,17 @@ class FreeOriginLookup {
       throw OnlineLookupException('Web search unavailable (no internet?) - showing the '
           'offline result.');
     }
+    if (r.statusCode == 202 || (r.statusCode == 200 && r.body.contains('anomaly-modal'))) {
+      // DuckDuckGo shows a "prove you are human" page to automatic searches.
+      // Never try to get round it: pause, and let the inspector search in
+      // the app's own browser page (SEARCH THE WEB HERE), where they are the
+      // one searching.
+      _pausedUntil = DateTime.now().add(const Duration(minutes: 15));
+      throw OnlineLookupException(humanCheckNote);
+    }
     if (r.statusCode != 200) {
-      throw OnlineLookupException('Web search refused the request (HTTP ${r.statusCode}) - '
-          'try again later or use SEARCH IN BROWSER.');
+      throw OnlineLookupException('Web search did not answer (HTTP ${r.statusCode}). '
+          'Tap SEARCH THE WEB HERE to search yourself; the results are read for you.');
     }
     return parseDuckDuckGoHtml(utf8.decode(r.bodyBytes, allowMalformed: true)).take(12).toList();
   }

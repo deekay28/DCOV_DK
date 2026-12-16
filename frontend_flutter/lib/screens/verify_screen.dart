@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +17,7 @@ import '../services/pdf_reports.dart';
 import '../widgets/report_meta_dialog.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/online_lookup_card.dart';
+import 'web_lookup_screen.dart';
 import '../widgets/verdict_widgets.dart';
 
 /// How the Verify tab should start when opened from Home or the Catalogue.
@@ -96,6 +96,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
     _generation++;
     _photoLines = null;
     _lastRaw = raw;
+    _codeIsSerial = false;
     setState(() {
       _busy = true;
       _online = null;
@@ -133,8 +134,54 @@ class _VerifyScreenState extends State<VerifyScreen> {
     // Not in the catalogue: check the maker table at once (offline), and the
     // web too when automatic web search is on (Settings > Origin lookup).
     if (outcome.verdict.result == 'not_found') {
-      _searchOnline(web: widget.app.onlineAutoSearch);
+      // A barcode on a module usually holds a serial / lot number, not the
+      // part number. Searching the web for it only wastes a search, so check
+      // the offline maker table only and tell the inspector what to do.
+      final codeScan = mode == 'barcode' || mode == 'qr';
+      if (codeScan && !isPartNumberLike(raw.split(RegExp(r'\s')).first)) {
+        setState(() => _codeIsSerial = true);
+        _searchOnline(web: false);
+      } else {
+        _searchOnline(web: widget.app.onlineAutoSearch);
+      }
     }
+  }
+
+  bool _codeIsSerial = false;
+
+  Widget _serialHint(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.amber.withValues(alpha: 0.14),
+        border: Border.all(color: Colors.amber.shade700),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_outline_rounded, color: Colors.amber.shade800),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(context.tr('This code is a serial / lot number, not the part number'),
+              style: TextStyle(fontWeight: FontWeight.w800, color: t.ink)),
+          const SizedBox(height: 4),
+          Text(context.tr('Barcodes and 2-D codes on modules (u-blox, Quectel, ...) usually carry '
+              'the serial number for traceability, so they are not in any catalogue. The scan '
+              'itself worked. Tap CHIP PHOTO and photograph the printed label, or type the top '
+              'line of the label (for example NEO-M8P-0-11).'),
+              style: TextStyle(fontSize: 12.5, color: t.ink2, height: 1.3)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            FilledButton.tonalIcon(onPressed: _photographChip,
+                icon: const Icon(Icons.photo_camera_rounded, size: 18),
+                label: Text(context.tr('CHIP PHOTO'))),
+            OutlinedButton.icon(onPressed: () { _controller.clear(); _focus.requestFocus(); },
+                icon: const Icon(Icons.keyboard_rounded, size: 18),
+                label: Text(context.tr('TYPE THE LABEL'))),
+          ]),
+        ])),
+      ]),
+    );
   }
 
   Future<void> _searchOnline({bool web = true}) async {
@@ -174,7 +221,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
       _photo = bytes; _outcome = null; _online = null; _onlineError = null;
       _photoLines = lines; _photoBusy = true;
     });
-    for (final m in markings.toSet().take(10)) {
+    for (final m in markings.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().take(8)) {
       final (_, v) = app.quickCheck(m);
       final line = PhotoLine(m, v);
       lines.add(line);
@@ -353,6 +400,10 @@ class _VerifyScreenState extends State<VerifyScreen> {
               onPressed: _exportPdf,
               icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
               label: Text(context.tr('PDF REPORT')))),
+          if (_codeIsSerial && _outcome!.verdict.result == 'not_found') ...[
+            const SizedBox(height: 14),
+            _serialHint(context),
+          ],
           if (_online != null || _onlineBusy || _onlineError != null ||
               const {'not_found', 'unknown_origin'}.contains(_outcome!.verdict.result)) ...[
             const SizedBox(height: 14),
@@ -405,7 +456,24 @@ class _VerifyScreenState extends State<VerifyScreen> {
         result: _online, busy: _onlineBusy, error: _onlineError,
         marking: _lastRaw,
         onSearch: _lastRaw.trim().isNotEmpty ? () => _searchOnline() : null,
+        onSearchHere: _lastRaw.trim().isNotEmpty ? _searchHere : null,
       );
+
+  Future<void> _searchHere() async {
+    final gen = _generation;
+    final r = await Navigator.of(context).push<OnlineLookupResult>(MaterialPageRoute(
+        builder: (_) => WebLookupScreen(app: widget.app, marking: _lastRaw)));
+    if (r == null || !mounted || gen != _generation) return;
+    if (r.chineseFound) {
+      try {
+        if (await Vibration.hasVibrator()) {
+          Vibration.vibrate(pattern: [0, 300, 120, 300, 120, 300, 120, 600]);
+        }
+      } catch (_) {}
+    }
+    if (!mounted || gen != _generation) return;
+    setState(() { _online = r; _onlineError = null; });
+  }
 
   List<(String, String)> _sampleChips(ComponentIndex index) {
     ComponentRow? pick(String v) => index.rows.cast<ComponentRow?>().firstWhere(
@@ -499,19 +567,20 @@ class _EntryCard extends StatelessWidget {
           style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13, letterSpacing: 0.5),
           decoration: InputDecoration(
             isDense: true,
-            labelText: context.tr('Other lines on the package (optional)'),
+            labelText: context.tr('Other lines (optional)'),
             hintText: 'e.g.  CHN 30 2B1',
-            helperText: context.tr('Used to detect re-marked chips: country and site codes are cross-checked.'),
+            helperText: context.tr('Country and site codes are cross-checked to catch re-marked chips.'),
+            helperMaxLines: 2,
           ),
         ),
         const SizedBox(height: 12),
-        Row(children: [
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: _ActionTile(icon: Icons.qr_code_scanner_rounded, label: context.tr('SCAN CODE'),
-              caption: context.tr('Barcode / QR label'), onTap: onScan)),
+              caption: context.tr('Barcode or QR'), onTap: onScan)),
           const SizedBox(width: 10),
-          Expanded(child: _ActionTile(icon: Icons.photo_camera_rounded, label: context.tr('PHOTOGRAPH CHIP'),
-              caption: context.tr('Read markings (OCR)'), onTap: onPhoto)),
-        ]),
+          Expanded(child: _ActionTile(icon: Icons.photo_camera_rounded, label: context.tr('CHIP PHOTO'),
+              caption: context.tr('Reads the printed text'), onTap: onPhoto)),
+        ])),
         const SizedBox(height: 10),
         _ActionTile(icon: Icons.add_a_photo_rounded, label: context.tr('PHOTOGRAPH WHOLE PART'),
             caption: context.tr('Motor, GPS, flight controller, remote, gimbal, propeller...'),
@@ -552,10 +621,11 @@ class _ActionTile extends StatelessWidget {
             Icon(icon, color: t.accent, size: 26),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.ink)),
-              Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: t.ink2)),
+              Text(label, maxLines: 2, softWrap: true, overflow: TextOverflow.visible,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.ink, height: 1.15)),
+              const SizedBox(height: 2),
+              Text(caption, maxLines: 2, softWrap: true, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: t.ink2, height: 1.2)),
             ])),
           ]),
         ),
@@ -779,6 +849,7 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
   bool _serverBusy = false;
   String? _error;
   List<String> _candidates = [];
+  List<String> _otherText = [];
   List<String> _warnings = [];
   String _fullText = '';
   String _source = '';
@@ -802,14 +873,15 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
   }
 
   void _apply(RankedOcr r, String source) {
-    _candidates = r.candidates;
+    _candidates = r.partNumbers;
+    _otherText = r.otherText;
     _warnings = r.warnings;
     _fullText = r.fullText;
     _source = source;
     // Pre-fill only when exactly one part number is evident. With several,
     // the inspector must choose.
-    if (r.best.isNotEmpty && !r.multipleParts && _manual.text.isEmpty) {
-      _manual.text = r.best;
+    if (r.partNumbers.isNotEmpty && !r.multipleParts && _manual.text.isEmpty) {
+      _manual.text = r.partNumbers.first;
     }
   }
 
@@ -830,7 +902,8 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
         autoLookup: false, inspectionId: widget.app.serverInspectionId,
       );
       final ocr = (result['ocr'] as Map?)?.cast<String, dynamic>() ?? const {};
-      final cands = ((ocr['candidates'] as List?) ?? const []).map((e) => e.toString()).toList();
+      final all = ((ocr['candidates'] as List?) ?? const []).map((e) => e.toString()).toList();
+      final cands = all.where(isPartNumberLike).toList();
       final full = ocr['full_text']?.toString() ?? '';
       final warns = ((ocr['warnings'] as List?) ?? const []).map((e) => e.toString()).toList();
       if (!mounted) return;
@@ -838,6 +911,7 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
         _serverBusy = false;
         _imageRef = result['image_path']?.toString() ?? '';
         _candidates = cands;
+        _otherText = all.where((c) => !isPartNumberLike(c)).toList();
         _fullText = full;
         _warnings = warns;
         _source = 'server OCR';
@@ -892,12 +966,30 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
                 child: Text('⚠ $w', style: TextStyle(color: yellow, fontSize: 12.5))),
             if (_candidates.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('CANDIDATES${_source.isNotEmpty ? ' ($_source)' : ''} - TAP THE PART NUMBER',
+              Text('${_candidates.length == 1 ? 'PART NUMBER FOUND' : 'PART NUMBERS FOUND - TAP THE ONE YOU ARE CHECKING'}'
+                  '${_source.isEmpty ? '' : '  ·  ${_source.toUpperCase()}'}',
                   style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
                       letterSpacing: 1.4, color: t.silk)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: _candidates.map((c) => ActionChip(
-                label: Text(c, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 12)),
+                label: Text(c, style: const TextStyle(fontFamily: 'RobotoMono', fontSize: 13,
+                    fontWeight: FontWeight.w700)),
+                onPressed: () => setState(() => _manual.text = c),
+              )).toList()),
+            ] else if (!_deviceBusy && _otherText.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text('No part number found in the text read. Type the top line printed on the chip, '
+                  'or photograph it closer.', style: TextStyle(color: yellow, fontSize: 12.5)),
+            ],
+            if (_otherText.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text('OTHER TEXT READ - SERIALS, MAKER NAMES, WORDS (NOT CHECKED)',
+                  style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
+                      letterSpacing: 1.2, color: t.silk)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 6, runSpacing: 6, children: _otherText.map((c) => ActionChip(
+                visualDensity: VisualDensity.compact,
+                label: Text(c, style: TextStyle(fontFamily: 'RobotoMono', fontSize: 11, color: t.ink2)),
                 onPressed: () => setState(() => _manual.text = c),
               )).toList()),
             ],
@@ -928,11 +1020,13 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
                       if (_manual.text.trim().isNotEmpty) _manual.text.trim(),
                     ]),
               icon: const Icon(Icons.grid_view, size: 18),
-              label: Text('CHECK ALL ${_candidates.isEmpty ? '' : '${_candidates.length} '}'
-                  'MARKINGS IN PHOTO')),
+              label: Text(_candidates.length <= 1 && _manual.text.trim().isNotEmpty
+                  ? 'CHECK THIS PHOTO'
+                  : 'CHECK ALL ${_candidates.length} PART NUMBERS IN PHOTO')),
             const SizedBox(height: 4),
-            Text('For a PCB, flight controller or module: every chip marking read from the '
-                'photo is checked against the catalogue and the free origin lookup. The photo '
+            Text('For a PCB, flight controller or module: every part number read from the '
+                'photo is checked against the catalogue and the free origin lookup. Serial '
+                'numbers, maker names and plain words are not checked on their own. The photo '
                 'stays on this phone; only the marking text is searched online.',
                 style: TextStyle(fontSize: 11.5, color: t.ink2)),
           ]),

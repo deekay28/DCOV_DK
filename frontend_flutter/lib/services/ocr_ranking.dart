@@ -16,7 +16,10 @@ const Set<String> _vendorWords = {
   'STMICROELECTRONICS', 'ST', 'TI', 'TEXAS', 'NXP', 'MICROCHIP', 'ATMEL', 'REALTEK',
   'BROADCOM', 'ANALOG', 'DEVICES', 'MEDIATEK', 'SANDISK', 'MACRONIX', 'WINBOND', 'CIRRUS',
   'SILICON', 'LABS', 'NVIDIA', 'XILINX', 'MICRON', 'ONSEMI', 'DIODES', 'ALLWINNER',
-  'FORESEE', 'MONOLITHIC',
+  'FORESEE', 'MONOLITHIC', 'UBLOX', 'UBLOXAG', 'BLOX', 'QUECTEL', 'ESPRESSIF', 'GIGADEVICE',
+  'INFINEON', 'RENESAS', 'QUALCOMM', 'INVENSENSE', 'BOSCH', 'NORDIC', 'SEMTECH', 'MAXIM',
+  'INTEL', 'SAMSUNG', 'TOSHIBA', 'MURATA', 'SKYWORKS', 'ALLRIGHTSRESERVED', 'RESERVED',
+  'RIGHTS', 'COPYRIGHT',
 };
 const Set<String> _noise = {'E4', 'CE', 'FC', 'ROHS', 'PB', 'LF', 'GREEN', 'ESD'};
 
@@ -29,6 +32,13 @@ String classifyMarking(String text) {
     return 'vendor';
   }
   if (_noise.contains(t)) return 'noise';
+  // OCR of logos and symbols: "MOOO00000O", "OOO", "000" ...
+  if (t.replaceAll(RegExp(r'[O0]'), '').length <= 1) return 'noise';
+  // Serial / lot / traceability numbers: long and almost all digits, such as
+  // "A7800004585" or "1091020020101" (a barcode on a module usually holds
+  // one of these, not the part number).
+  final nDigits = RegExp(r'\d').allMatches(t).length;
+  if (t.length >= 9 && nDigits / t.length >= 0.75) return 'serial';
   if (t.length == 4 && _reDate.hasMatch(t)) return 'date_code';
   if (_rePart.hasMatch(t) && t.contains(RegExp(r'\d')) && t.length >= 5) return 'part_number';
   if (_reLot.hasMatch(t)) return 'lot_code';
@@ -40,7 +50,7 @@ double scoreCandidate(String text) {
   final kind = classifyMarking(text);
   var base = const {
     'part_number': 100.0, 'other': 55.0, 'lot_code': 25.0, 'date_code': 5.0,
-    'vendor': 10.0, 'country_of_origin': 15.0, 'noise': 0.0,
+    'vendor': 10.0, 'country_of_origin': 15.0, 'noise': 0.0, 'serial': 4.0,
   }[kind]!;
   if (t.length >= 8 && t.length <= 16) {
     base += 12;
@@ -64,6 +74,14 @@ class RankedOcr {
   final bool multipleParts;
   RankedOcr(this.lines, this.candidates, this.warnings, this.multipleParts);
   String get best => candidates.isEmpty ? '' : candidates.first;
+
+  /// Candidates shaped like a part number (letters and digits, at least 5
+  /// characters) - the ones worth checking. Serial numbers, maker names,
+  /// dates and ordinary words are left out.
+  List<String> get partNumbers => candidates.where(isPartNumberLike).toList();
+
+  /// Everything else that was read (shown, but not checked on its own).
+  List<String> get otherText => candidates.where((c) => !isPartNumberLike(c)).toList();
   String get fullText => lines.join('\n');
 }
 
@@ -110,6 +128,15 @@ RankedOcr rankOcrLines(List<String> rawLines) {
         'photograph one component at a time.');
   }
   return RankedOcr(lines, cands.take(12).toList(), warnings, multiple);
+}
+
+/// A word that looks like a part number: letters and digits, 5+ characters,
+/// not a serial, date, lot, maker name or country.
+bool isPartNumberLike(String text) {
+  final t = text.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (t.length < 5) return false;
+  if (!RegExp(r'[A-Z]').hasMatch(t) || !RegExp(r'\d').hasMatch(t)) return false;
+  return classifyMarking(t) == 'part_number';
 }
 
 bool _similar(String a, String b) {
