@@ -221,13 +221,20 @@ class _VerifyScreenState extends State<VerifyScreen> {
       _photo = bytes; _outcome = null; _online = null; _onlineError = null;
       _photoLines = lines; _photoBusy = true;
     });
-    for (final m in markings.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().take(8)) {
+    var webCalls = 0;
+    for (final m in markings.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().take(12)) {
       final (_, v) = app.quickCheck(m);
       final line = PhotoLine(m, v);
       lines.add(line);
       if (mounted && gen == _generation) setState(() {});
       if (v.result == 'not_found') {
         try {
+          // Space web searches out: many searches in one burst is what makes
+          // DuckDuckGo ask "are you human".
+          if (app.onlineAutoSearch && webCalls++ > 0) {
+            await Future<void>.delayed(const Duration(milliseconds: 1500));
+            if (!mounted || gen != _generation) return;
+          }
           line.online = await app.onlineLookupMarking(m, web: app.onlineAutoSearch,
               notify: false);
         } catch (_) {/* line stays catalogue-only */}
@@ -872,6 +879,26 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
     super.dispose();
   }
 
+  /// Everything worth checking: part numbers first, then maker names, codes
+  /// and other words (any of them can reveal a Chinese link), then what the
+  /// inspector typed. Bare short numbers and 1-2 letter fragments are left out.
+  List<String> get _allMarkings {
+    final out = <String>[];
+    void add(String m) {
+      final v = m.trim();
+      if (v.isEmpty || out.contains(v)) return;
+      out.add(v);
+    }
+    for (final c in _candidates) { add(c); }
+    for (final c in _otherText) {
+      final v = c.trim();
+      if (v.length < 3 || RegExp(r'^\d{1,4}$').hasMatch(v)) continue;
+      add(v);
+    }
+    add(_manual.text);
+    return out.take(12).toList();
+  }
+
   void _apply(RankedOcr r, String source) {
     _candidates = r.partNumbers;
     _otherText = r.otherText;
@@ -983,7 +1010,7 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
             ],
             if (_otherText.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text('OTHER TEXT READ - SERIALS, MAKER NAMES, WORDS (NOT CHECKED)',
+              Text('OTHER TEXT READ - MAKER NAMES, CODES, WORDS (ALSO CHECKED BY CHECK ALL)',
                   style: TextStyle(fontFamily: 'RobotoMono', fontSize: 10,
                       letterSpacing: 1.2, color: t.silk)),
               const SizedBox(height: 4),
@@ -1015,19 +1042,16 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _candidates.isEmpty && _manual.text.trim().isEmpty ? null
-                  : () => widget.onCheckAll([
-                      ..._candidates,
-                      if (_manual.text.trim().isNotEmpty) _manual.text.trim(),
-                    ]),
+                  : () => widget.onCheckAll(_allMarkings),
               icon: const Icon(Icons.grid_view, size: 18),
-              label: Text(_candidates.length <= 1 && _manual.text.trim().isNotEmpty
+              label: Text(_allMarkings.length <= 1
                   ? 'CHECK THIS PHOTO'
-                  : 'CHECK ALL ${_candidates.length} PART NUMBERS IN PHOTO')),
+                  : 'CHECK ALL ${_allMarkings.length} MARKINGS IN PHOTO')),
             const SizedBox(height: 4),
-            Text('For a PCB, flight controller or module: every part number read from the '
-                'photo is checked against the catalogue and the free origin lookup. Serial '
-                'numbers, maker names and plain words are not checked on their own. The photo '
-                'stays on this phone; only the marking text is searched online.',
+            Text('For a PCB, flight controller or module: every marking read from the photo '
+                '(part numbers, maker names, codes) is checked against the catalogue, the maker '
+                'table and the free origin lookup, because any of them can reveal a Chinese link. '
+                'The photo stays on this phone; only the marking text is searched online.',
                 style: TextStyle(fontSize: 11.5, color: t.ink2)),
           ]),
         ),

@@ -109,6 +109,20 @@ QZ7788ABC - 32-bit MCU made in China by Shenzhen Example Microelectronics, Shenz
       expect(r.chineseFound, isTrue);
     });
 
+    test('maker names read off a chip are identified offline (BLOX -> u-blox)', () async {
+      final lookup = FreeOriginLookup(kb, client: MockClient((_) async => throw 'offline'));
+      for (final m in ['BLOX', 'UBLOX', 'U-BLOX', 'u-blox', 'UBLOX AG']) {
+        final r = await lookup.lookupMarking(m, online: false);
+        expect(r.components.single.manufacturer, 'u-blox', reason: m);
+        expect(r.chineseFound, isFalse, reason: m);
+      }
+      final g = await lookup.lookupMarking('GIGADEVICE', online: false);
+      expect(g.chineseFound, isTrue);
+      for (final w in ['MINUTES', 'YOU', 'AGO', 'SENSOR', 'CHIPS', 'MOTOR', 'TEK']) {
+        expect((await lookup.lookupMarking(w, online: false)).components, isEmpty, reason: w);
+      }
+    });
+
     test('blank page is not a verdict', () async {
       final r = await FreeOriginLookup(kb, client: MockClient((_) async => throw 'unused'))
           .lookupFromPageText('QZ7788ABC', '');

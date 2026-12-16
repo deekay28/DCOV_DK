@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.2 (build 16) - Check all markings in a photo again
+
+- **Chip photo: CHECK ALL MARKINGS IN PHOTO is back as in 1.9.0.** Every marking read is
+  checked (part numbers first, then maker names, codes and other words), up to 12, because any
+  of them can reveal the maker or a Chinese link. Only bare short numbers and 1-2 letter
+  fragments are left out. Part numbers are still shown first and pre-filled.
+- **Maker names recognised offline:** a maker name read off the part (e.g. "BLOX" from the
+  u-blox logo, "UBLOX AG", "GigaDevice") is identified from the offline maker table, no internet
+  needed.
+- **Fewer "are you human" checks:** web searches during a photo check are spaced 1.5 s apart,
+  and if DuckDuckGo still asks, automatic searches pause for 3 minutes (was 15).
+
 ## 1.9.1 (build 15) - Field-test fixes: barcodes, chip photos, web search
 
 - **Barcode / 2-D code on a module:** when the scanned code is a serial or lot number (as on

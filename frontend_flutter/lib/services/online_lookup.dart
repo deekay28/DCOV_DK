@@ -192,6 +192,22 @@ class MakerKb {
   List<MakerEntry> mentionedIn(String text) =>
       makers.where((m) => m.mentionedIn(text)).toList();
 
+  /// A maker NAME printed on the part (logo text such as "u-blox", read by
+  /// the camera as "BLOX" or "UBLOX"). Whole name or alias only, ignoring
+  /// case, spaces and dashes. Logo readings (u-blox's "u" is a circle, so the
+  /// camera reads "BLOX") are listed as aliases in the data, not guessed.
+  MakerEntry? byMarkingName(String text) {
+    final n = normalizePart(text);
+    if (n.length < 3) return null;
+    for (final m in makers) {
+      final names = [m.maker, ...m.aliases].map(normalizePart).where((e) => e.length >= 3);
+      for (final name in names) {
+        if (name == n) return m;
+      }
+    }
+    return null;
+  }
+
   MakerEntry? byName(String name) {
     final n = name.trim().toLowerCase();
     for (final m in makers) {
@@ -331,6 +347,16 @@ class FreeOriginLookup {
         evidence: 'Part-number prefix "$prefix" identifies ${maker.maker} '
             '(${maker.country}) - offline maker table.',
       ));
+    } else {
+      final named = kb.byMarkingName(m);
+      if (named != null) {
+        comps.add(OnlineComponent(
+          partNumber: m, manufacturer: named.maker, manufacturerCountry: named.country,
+          isChinese: named.chinese ? 'YES' : 'NO', confidence: named.chinese ? 80 : 65,
+          chineseLink: named.chinese ? 'Maker name of ${named.maker}, a company based in ${named.country}' : '',
+          evidence: '"$m" is the maker name ${named.maker} (${named.country}) - offline maker table.',
+        ));
+      }
     }
 
     // 2. Keyless web search.
@@ -482,7 +508,7 @@ class FreeOriginLookup {
   DateTime? _pausedUntil;
   bool get webPaused => _pausedUntil != null && DateTime.now().isBefore(_pausedUntil!);
 
-  static const humanCheckNote = 'The automatic web search is paused: DuckDuckGo asked for a '
+  static const humanCheckNote = 'The automatic web search is paused for 3 minutes: DuckDuckGo asked for a '
       '"are you human" check. Tap SEARCH THE WEB HERE - the results open in the app and are '
       'read for you.';
 
@@ -504,7 +530,7 @@ class FreeOriginLookup {
       // Never try to get round it: pause, and let the inspector search in
       // the app's own browser page (SEARCH THE WEB HERE), where they are the
       // one searching.
-      _pausedUntil = DateTime.now().add(const Duration(minutes: 15));
+      _pausedUntil = DateTime.now().add(const Duration(minutes: 3));
       throw OnlineLookupException(humanCheckNote);
     }
     if (r.statusCode != 200) {
