@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.9.3 (build 17) - Photo check: maker first, Google for every marking, other lines checked
+
+- **Photo check finds the maker first:** every marking is checked against the catalogue and the
+  offline maker table at once (no internet needed), then the web is searched only for markings
+  still unknown, part numbers first. Results are sorted: Chinese first, then identified, then
+  not identified.
+- **Board silkscreen ignored:** pin names (GROUND, TXD2S, RXD2S, NC, GPIO, SCL, 1PPS ...) and
+  component designators (R19, C12, U6) are no longer treated as markings. "lot:M2428U01" is
+  read as the lot code M2428U01.
+- **SkyTraq (Taiwan) added** to the offline maker table: PX1125S-01A and the SkyTraq logo now
+  name the maker.
+- **Google for every marking:** each marking not identified has SEARCH ON GOOGLE (opens inside
+  the app and is read for you), and SEARCH n NOT IDENTIFIED ON GOOGLE goes through them one
+  after another (Back skips one).
+- **Other lines are checked too:** when you verify a marking with other lines (typed in "Other
+  lines" or read from a chip photo), each word of those lines is checked as well and shown in
+  an OTHER LINES CHECKED card under the main result.
+
 ## 1.9.2 (build 16) - Check all markings in a photo again
 
 - **Chip photo: CHECK ALL MARKINGS IN PHOTO is back as in 1.9.0.** Every marking read is

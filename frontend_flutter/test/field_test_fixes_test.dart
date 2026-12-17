@@ -56,6 +56,28 @@ void main() {
     });
   });
 
+  group('GNSS board photo (SkyTraq PX1125S on a breakout board)', () {
+    test('pin names and designators are not markings; the module is', () {
+      for (final w in ['GROUND', 'TXD2S', 'RXD2S', 'TXD2M', '6NC', 'GPIO', 'SCL', 'SDA', 'BOOT',
+          'GND', '1PPS', 'ERST', '5VEXT', 'R19', 'C12', 'U6', 'J5']) {
+        expect(classifyMarking(w), 'noise', reason: w);
+      }
+      for (final p in ['PX1125S01A', 'TL431', 'TXS0108', 'LM317', 'STM32F405RGT6']) {
+        expect(classifyMarking(p), isNot('noise'), reason: p);
+      }
+      final r = rankOcrLines(['SkyTraQ', 'PX1125S-01A', 'lot:M2428U01', '8. TXD2M', '7. GROUND',
+          '6. NC', '3. RXD2S', 'PARRY', 'TECHNOLOGY', 'R19 C12 U6']);
+      expect(r.partNumbers.first, 'PX1125S01A');
+      expect(r.candidates, contains('M2428U01'));
+      expect(r.candidates, isNot(contains('LOTM2428U01')));
+      expect(r.otherText, contains('SKYTRAQ'));
+      for (final n in ['GROUND', 'TXD2M', 'RXD2S', 'R19']) {
+        expect(r.partNumbers, isNot(contains(n)));
+        expect(r.otherText, isNot(contains(n)));
+      }
+    });
+  });
+
   group('web search', () {
     late MakerKb kb;
     setUpAll(() {
@@ -115,6 +137,12 @@ QZ7788ABC - 32-bit MCU made in China by Shenzhen Example Microelectronics, Shenz
         final r = await lookup.lookupMarking(m, online: false);
         expect(r.components.single.manufacturer, 'u-blox', reason: m);
         expect(r.chineseFound, isFalse, reason: m);
+      }
+      for (final m in ['PX1125S-01A', 'SKYTRAQ', 'SkyTraq']) {
+        final r = await lookup.lookupMarking(m, online: false);
+        expect(r.components.single.manufacturer, 'SkyTraq Technology', reason: m);
+        expect(r.components.single.manufacturerCountry, 'Taiwan');
+        expect(r.chineseFound, isFalse);
       }
       final g = await lookup.lookupMarking('GIGADEVICE', online: false);
       expect(g.chineseFound, isTrue);

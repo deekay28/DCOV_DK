@@ -19,8 +19,17 @@ const Set<String> _vendorWords = {
   'FORESEE', 'MONOLITHIC', 'UBLOX', 'UBLOXAG', 'BLOX', 'QUECTEL', 'ESPRESSIF', 'GIGADEVICE',
   'INFINEON', 'RENESAS', 'QUALCOMM', 'INVENSENSE', 'BOSCH', 'NORDIC', 'SEMTECH', 'MAXIM',
   'INTEL', 'SAMSUNG', 'TOSHIBA', 'MURATA', 'SKYWORKS', 'ALLRIGHTSRESERVED', 'RESERVED',
-  'RIGHTS', 'COPYRIGHT',
+  'RIGHTS', 'COPYRIGHT', 'SKYTRAQ',
 };
+
+/// Board silkscreen that is never a part marking: pin names (GROUND, TXD2,
+/// 1PPS, SCL ...) and component designators (R19, C12, U6, J5), often with
+/// the pin number in front ("6.NC", "3.RXD2S").
+final RegExp _rePinLabel = RegExp(
+    r'^\d{0,2}[A-Z]?(GROUND|GND|GPIO\d*|NC|SCL|SDA|BOOT|RESET|E?RST|VCC|VDD|VIN|VBAT|'
+    r'3V3|5V|5VEXT|EXT|1PPS|PPS|ANT|TXD\d*[A-Z]{0,2}|RXD\d*[A-Z]{0,2}|TX\d?|RX\d?|SWDIO|SWCLK|'
+    r'MOSI|MISO|SCK|CS|INT|EN|PWR|LED)$');
+final RegExp _reDesignator = RegExp(r'^[RCDLUQJKY]\d{1,3}$');
 const Set<String> _noise = {'E4', 'CE', 'FC', 'ROHS', 'PB', 'LF', 'GREEN', 'ESD'};
 
 String classifyMarking(String text) {
@@ -32,6 +41,8 @@ String classifyMarking(String text) {
     return 'vendor';
   }
   if (_noise.contains(t)) return 'noise';
+  final bare = t.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (_rePinLabel.hasMatch(bare) || _reDesignator.hasMatch(bare)) return 'noise';
   // OCR of logos and symbols: "MOOO00000O", "OOO", "000" ...
   if (t.replaceAll(RegExp(r'[O0]'), '').length <= 1) return 'noise';
   // Serial / lot / traceability numbers: long and almost all digits, such as
@@ -81,7 +92,8 @@ class RankedOcr {
   List<String> get partNumbers => candidates.where(isPartNumberLike).toList();
 
   /// Everything else that was read (shown, but not checked on its own).
-  List<String> get otherText => candidates.where((c) => !isPartNumberLike(c)).toList();
+  List<String> get otherText =>
+      candidates.where((c) => !isPartNumberLike(c) && classifyMarking(c) != 'noise').toList();
   String get fullText => lines.join('\n');
 }
 
@@ -98,7 +110,9 @@ RankedOcr rankOcrLines(List<String> rawLines) {
   // "GQ23J1B9U" that competes with the real part number.
   for (final l in lines) {
     for (final piece in l.split(' ')) {
-      final k = piece.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+      // "lot:M2428U01" -> the lot code, not "LOTM2428U01".
+      final k = piece.replaceFirst(RegExp(r'^(LOT|L/N|LN|S/N|SN|P/N|PN)[:#.]'), '')
+          .replaceAll(RegExp(r'[^A-Z0-9]'), '');
       if (k.length >= 2 && seen.add(k)) cands.add(k);
     }
   }

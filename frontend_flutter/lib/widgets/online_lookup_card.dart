@@ -285,7 +285,16 @@ class PhotoLine {
 class PhotoCheckCard extends StatelessWidget {
   final List<PhotoLine> lines;
   final bool busy;
-  const PhotoCheckCard({super.key, required this.lines, this.busy = false});
+  final String title;
+  /// Google inside the app for one marking not identified offline.
+  final void Function(PhotoLine line)? onGoogle;
+  /// Google for every marking not identified, one after another.
+  final VoidCallback? onGoogleAll;
+  const PhotoCheckCard({super.key, required this.lines, this.busy = false,
+      this.title = 'PHOTO CHECK', this.onGoogle, this.onGoogleAll});
+
+  static bool _unknown(PhotoLine l) =>
+      l.catalogue.result == 'not_found' && (l.online?.components.isEmpty ?? true);
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +303,7 @@ class PhotoCheckCard extends StatelessWidget {
     final red = lines.where((l) => l.isRed).toList();
     final overall = red.isNotEmpty
         ? OnlineVerdict('chinese', 'RED', 'CHINESE ORIGIN COMPONENT FOUND',
-            '${red.length} of ${lines.length} markings in this photo are Chinese or linked to '
+            '${red.length} of ${lines.length} markings checked are Chinese or linked to '
             'China: ${red.map((l) => l.marking).join(', ')}. Do not fit.', true)
         : lines.any((l) => l.banner == 'GREY' || l.banner == 'YELLOW')
             ? OnlineVerdict('unknown_origin', 'YELLOW', 'NO CHINESE PART FOUND - REVIEW REQUIRED',
@@ -305,7 +314,7 @@ class PhotoCheckCard extends StatelessWidget {
     return Card(child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('PHOTO CHECK - ${lines.length} MARKING${lines.length == 1 ? '' : 'S'}',
+        Text('$title - ${lines.length} MARKING${lines.length == 1 ? '' : 'S'}',
             style: dcovLabel(t.silk)),
         const SizedBox(height: 8),
         if (busy) const Padding(padding: EdgeInsets.only(bottom: 8), child: Row(children: [
@@ -314,7 +323,16 @@ class PhotoCheckCard extends StatelessWidget {
           Expanded(child: Text('Checking each marking…')),
         ])),
         if (!busy || red.isNotEmpty) OnlineVerdictBanner(verdict: overall),
+        if (!busy && onGoogleAll != null && lines.where(_unknown).length > 1) Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: SizedBox(width: double.infinity, child: FilledButton.tonalIcon(
+            onPressed: onGoogleAll,
+            icon: const Icon(Icons.travel_explore_rounded, size: 18),
+            label: Text('SEARCH ${lines.where(_unknown).take(10).length} NOT IDENTIFIED ON GOOGLE'),
+          )),
+        ),
         for (final l in lines) Container(
+          width: double.infinity,
           margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
@@ -335,6 +353,15 @@ class PhotoCheckCard extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: t.ink2)),
             if (l.catalogue.result != 'not_found')
               Text('Catalogue record', style: TextStyle(fontSize: 12, color: t.ink2)),
+            if (onGoogle != null && !busy && l.catalogue.result == 'not_found' && !l.isRed)
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 34),
+                    visualDensity: VisualDensity.compact),
+                onPressed: () => onGoogle!(l),
+                icon: const Icon(Icons.travel_explore_rounded, size: 16),
+                label: Text(_unknown(l) ? 'SEARCH ON GOOGLE' : 'CHECK ON GOOGLE TOO',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              )),
           ]),
         ),
         const SizedBox(height: 10),

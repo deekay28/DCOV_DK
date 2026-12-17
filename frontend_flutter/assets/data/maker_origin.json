@@ -1210,6 +1210,22 @@
    "source": "curated"
   },
   {
+   "maker": "SkyTraq Technology",
+   "country": "Taiwan",
+   "chinese": false,
+   "prefixes": [
+    "PX11",
+    "S1216",
+    "S2525",
+    "VENUS8"
+   ],
+   "aliases": [
+    "SkyTraq",
+    "SkyTraq Technology Inc"
+   ],
+   "source": "curated"
+  },
+  {
    "maker": "Sony Semiconductor",
    "country": "Japan",
    "chinese": false,

@@ -97,6 +97,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
     _photoLines = null;
     _lastRaw = raw;
     _codeIsSerial = false;
+    _otherLineChecks = null;
     setState(() {
       _busy = true;
       _online = null;
@@ -133,6 +134,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
     });
     // Not in the catalogue: check the maker table at once (offline), and the
     // web too when automatic web search is on (Settings > Origin lookup).
+    if (ocrText.trim().isNotEmpty) _checkOtherLines(raw, ocrText);
     if (outcome.verdict.result == 'not_found') {
       // A barcode on a module usually holds a serial / lot number, not the
       // part number. Searching the web for it only wastes a search, so check
@@ -211,38 +213,20 @@ class _VerifyScreenState extends State<VerifyScreen> {
   bool _photoBusy = false;
 
   /// Every marking the on-device OCR read from the photo is checked against
-  /// the catalogue; those not in it go through the free origin lookup. The
-  /// photo itself never leaves the phone - only the marking text is searched.
+  /// the catalogue and the offline maker table first (instant, no network);
+  /// then the web is searched only for those still unknown. The photo itself
+  /// never leaves the phone - only the marking text is searched.
   Future<void> _checkPhoto(Uint8List bytes, List<String> markings) async {
     final gen = ++_generation;
-    final app = widget.app;
     final lines = <PhotoLine>[];
     setState(() {
       _photo = bytes; _outcome = null; _online = null; _onlineError = null;
+      _otherLineChecks = null;
       _photoLines = lines; _photoBusy = true;
     });
-    var webCalls = 0;
-    for (final m in markings.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().take(12)) {
-      final (_, v) = app.quickCheck(m);
-      final line = PhotoLine(m, v);
-      lines.add(line);
-      if (mounted && gen == _generation) setState(() {});
-      if (v.result == 'not_found') {
-        try {
-          // Space web searches out: many searches in one burst is what makes
-          // DuckDuckGo ask "are you human".
-          if (app.onlineAutoSearch && webCalls++ > 0) {
-            await Future<void>.delayed(const Duration(milliseconds: 1500));
-            if (!mounted || gen != _generation) return;
-          }
-          line.online = await app.onlineLookupMarking(m, web: app.onlineAutoSearch,
-              notify: false);
-        } catch (_) {/* line stays catalogue-only */}
-        if (!mounted || gen != _generation) return;
-        setState(() {});
-      }
-    }
-    if (!mounted || gen != _generation) return;
+    final ok = await _checkMarkings(markings, lines, gen);
+    if (!ok) return;
+    final app = widget.app;
     final red = lines.any((l) => l.isRed);
     if (red) {
       app.pushNotification(level: 'error', title: 'Chinese origin found in photo',
@@ -256,6 +240,122 @@ class _VerifyScreenState extends State<VerifyScreen> {
     }
     if (!mounted || gen != _generation) return;
     setState(() => _photoBusy = false);
+  }
+
+  /// Shared by the photo check and the "other lines" check. Returns false if
+  /// the screen moved on to another check meanwhile.
+  Future<bool> _checkMarkings(List<String> markings, List<PhotoLine> lines, int gen) async {
+    final app = widget.app;
+    bool live() => mounted && gen == _generation;
+    final list = markings.map((e) => e.trim()).where((e) => e.length >= 2).toSet().take(25);
+    // 1. Catalogue + offline maker table for every marking: instant.
+    for (final m in list) {
+      final (_, v) = app.quickCheck(m);
+      final line = PhotoLine(m, v);
+      if (v.result == 'not_found') {
+        try {
+          line.online = await app.onlineLookupMarking(m, web: false, notify: false);
+        } catch (_) {/* stays catalogue-only */}
+      }
+      lines.add(line);
+      if (!live()) return false;
+      setState(() {});
+    }
+    _sortLines(lines);
+    // 2. Web search only for what is still unknown, spaced out so DuckDuckGo
+    // does not take a burst of searches for a robot.
+    if (app.onlineAutoSearch) {
+      // Part-number-shaped markings first: they are the most searchable.
+      final unknown = [
+        ...lines.where((l) => _unidentified(l) && isPartNumberLike(l.marking)),
+        ...lines.where((l) => _unidentified(l) && !isPartNumberLike(l.marking)),
+      ].take(8).toList();
+      for (var i = 0; i < unknown.length; i++) {
+        if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 1500));
+        if (!live()) return false;
+        try {
+          unknown[i].online = await app.onlineLookupMarking(unknown[i].marking, notify: false);
+        } catch (_) {}
+        if (!live()) return false;
+        setState(() {});
+      }
+      _sortLines(lines);
+    }
+    return live();
+  }
+
+  static bool _unidentified(PhotoLine l) =>
+      l.catalogue.result == 'not_found' && (l.online?.components.isEmpty ?? true);
+
+  /// Chinese first, then identified, then the rest (reading order kept).
+  static void _sortLines(List<PhotoLine> lines) {
+    int rank(PhotoLine l) => l.isRed ? 0 : _unidentified(l) ? 2 : 1;
+    final order = {for (var i = 0; i < lines.length; i++) lines[i]: i};
+    lines.sort((a, b) {
+      final c = rank(a).compareTo(rank(b));
+      return c != 0 ? c : order[a]!.compareTo(order[b]!);
+    });
+  }
+
+  /// Google inside the app for one marking of a photo / other-lines check.
+  Future<void> _googleLine(PhotoLine line) async {
+    final gen = _generation;
+    final r = await Navigator.of(context).push<OnlineLookupResult>(MaterialPageRoute(
+        builder: (_) => WebLookupScreen(app: widget.app, marking: line.marking)));
+    if (r == null || !mounted || gen != _generation) return;
+    setState(() {
+      line.online = r;
+      if (_photoLines != null) _sortLines(_photoLines!);
+      if (_otherLineChecks != null) _sortLines(_otherLineChecks!);
+    });
+    if (r.chineseFound) {
+      try {
+        if (await Vibration.hasVibrator()) {
+          Vibration.vibrate(pattern: [0, 300, 120, 300, 120, 300, 120, 600]);
+        }
+      } catch (_) {}
+    }
+  }
+
+  /// Google, one marking after another, for every line still not identified.
+  /// Back skips a marking; USE RESULTS keeps what was read.
+  Future<void> _googleAll(List<PhotoLine> lines) async {
+    final gen = _generation;
+    for (final l in lines.where(_unidentified).take(10).toList()) {
+      if (!mounted || gen != _generation) return;
+      final r = await Navigator.of(context).push<OnlineLookupResult>(MaterialPageRoute(
+          builder: (_) => WebLookupScreen(app: widget.app, marking: l.marking)));
+      if (!mounted || gen != _generation) return;
+      if (r != null) setState(() => l.online = r);
+    }
+    if (!mounted || gen != _generation) return;
+    setState(() => _sortLines(lines));
+  }
+
+  // ---- other lines of a typed / photographed marking ---------------------- //
+  List<PhotoLine>? _otherLineChecks;
+  bool _otherBusy = false;
+
+  /// Each word of the other lines (maker name, second code, lot ...) is
+  /// checked too: any of them can show the maker or a Chinese link.
+  Future<void> _checkOtherLines(String main, String ocrText) async {
+    final gen = _generation;
+    final mainKey = normalizePart(main);
+    final words = <String>[];
+    for (final w in ocrText.toUpperCase().split(RegExp(r'[\s,;]+'))) {
+      final k = w.replaceFirst(RegExp(r'^(LOT|L/N|LN|S/N|SN|P/N|PN)[:#.]'), '')
+          .replaceAll(RegExp(r'[^A-Z0-9\-]'), '');
+      final n = normalizePart(k);
+      if (n.length < 3 || n == mainKey || mainKey.contains(n)) continue;
+      if (RegExp(r'^\d{1,4}$').hasMatch(n) || classifyMarking(n) == 'noise') continue;
+      if (!words.contains(k)) words.add(k);
+    }
+    if (words.isEmpty) return;
+    final lines = <PhotoLine>[];
+    setState(() { _otherLineChecks = lines; _otherBusy = true; });
+    final ok = await _checkMarkings(words, lines, gen);
+    if (!ok) return;
+    setState(() => _otherBusy = false);
   }
 
   static bool get _cameraScanSupported =>
@@ -394,7 +494,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
           if (_photo != null) ClipRRect(borderRadius: BorderRadius.circular(12),
               child: Image.memory(_photo!, height: 160, fit: BoxFit.contain)),
           const SizedBox(height: 8),
-          PhotoCheckCard(lines: _photoLines!, busy: _photoBusy),
+          PhotoCheckCard(lines: _photoLines!, busy: _photoBusy,
+              onGoogle: _googleLine, onGoogleAll: () => _googleAll(_photoLines!)),
         ],
         if (_outcome != null) ...[
           const SizedBox(height: 14),
@@ -417,6 +518,11 @@ class _VerifyScreenState extends State<VerifyScreen> {
             _onlineCard(),
           ],
           const SizedBox(height: 14),
+          if (_otherLineChecks != null && _otherLineChecks!.isNotEmpty) ...[
+            PhotoCheckCard(lines: _otherLineChecks!, busy: _otherBusy, title: 'OTHER LINES CHECKED',
+                onGoogle: _googleLine, onGoogleAll: () => _googleAll(_otherLineChecks!)),
+            const SizedBox(height: 14),
+          ],
           _EvidenceCard(outcome: _outcome!),
           if (_outcome!.marking.findings.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -896,7 +1002,7 @@ class _OcrUploadSheetState extends State<_OcrUploadSheet> {
       add(v);
     }
     add(_manual.text);
-    return out.take(12).toList();
+    return out.take(25).toList();
   }
 
   void _apply(RankedOcr r, String source) {
