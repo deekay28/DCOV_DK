@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../l10n/strings.dart';
+import '../screens/desktop_camera_screen.dart';
+import '../screens/receive_photos_screen.dart';
+
+bool get isWindowsDesktop => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
 /// Asks "Take photo" or "Choose from gallery", then returns the picked
 /// image (or null). Falls back to the gallery when the camera is refused
@@ -19,6 +23,7 @@ Future<XFile?> pickPhoto(BuildContext context, {String title = 'Add a photo'}) a
     }
   }
 
+  if (isWindowsDesktop) return _pickOnWindows(context, title, gallery);
   if (!hasCamera) return gallery();
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
@@ -66,4 +71,51 @@ Future<XFile?> pickPhoto(BuildContext context, {String title = 'Add a photo'}) a
   } catch (_) {
     return gallery();
   }
+}
+
+/// Windows: the laptop's webcam / a USB camera / a phone used as a camera,
+/// a photo file, or a photo sent from a phone over Wi-Fi.
+Future<XFile?> _pickOnWindows(
+    BuildContext context, String title, Future<XFile?> Function() file) async {
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text(ctx.tr(title), style: const TextStyle(fontWeight: FontWeight.w700))),
+          ListTile(
+            leading: const Icon(Icons.videocam_rounded),
+            title: Text(ctx.tr('Use a camera')),
+            subtitle: Text(ctx.tr('Laptop webcam, USB camera or microscope, or a phone connected as a camera')),
+            onTap: () => Navigator.pop(ctx, 'camera'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.phone_android_rounded),
+            title: Text(ctx.tr('Receive from phone over Wi-Fi')),
+            subtitle: Text(ctx.tr('Take the photo with any phone and send it here - no internet needed')),
+            onTap: () => Navigator.pop(ctx, 'phone'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.folder_open_rounded),
+            title: Text(ctx.tr('Choose a photo file')),
+            subtitle: Text(ctx.tr('A photo already on this computer or a USB drive')),
+            onTap: () => Navigator.pop(ctx, 'file'),
+          ),
+        ]),
+      ),
+    ),
+  );
+  if (!context.mounted) return null;
+  switch (choice) {
+    case 'camera':
+      return Navigator.push<XFile>(context,
+          MaterialPageRoute(builder: (_) => DesktopCameraScreen(title: title)));
+    case 'phone':
+      return Navigator.push<XFile>(context,
+          MaterialPageRoute(builder: (_) => const ReceivePhotosScreen(pickOne: true)));
+    case 'file':
+      return file();
+  }
+  return null;
 }

@@ -1,7 +1,7 @@
 name: dcov_field
 description: DCOV - Drone Component Origin Verification, field client.
 publish_to: "none"
-version: 1.9.3+17
+version: 1.10.0+18
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -27,6 +27,11 @@ dependencies:
   # scanning
   mobile_scanner: ^7.0.0      # barcode/QR - Android (ML Kit), iOS/macOS (Apple Vision), web. No Windows camera support.
   image_picker: ^1.1.2        # chip photo capture - all platforms incl. web/desktop file picker
+  # Windows desktop camera (built-in webcam, USB cameras, phone-as-webcam).
+  # Only the Windows implementation is pulled in, so the Android APK is unchanged.
+  camera_platform_interface: ^2.10.0
+  camera_windows: ^0.2.6
+  barcode: ^2.2.8             # QR code for "receive photos from a phone over Wi-Fi" (already used by pdf)
   # On-device OCR (Android/iOS), Latin model bundled in the app - works with
   # no network. Capped below 0.17: 0.17+ is built for AGP 9 built-in Kotlin
   # (Flutter >=3.44) and cannot coexist with plugins that still apply
@@ -86,10 +91,13 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.8
 
 flutter:
   uses-material-design: true
   assets:
+    - assets/windows/ocr.ps1
     - assets/data/components_seed.json
     - assets/data/policy.json
     - assets/data/maker_origin.json

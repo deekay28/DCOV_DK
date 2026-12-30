@@ -16,6 +16,8 @@ import '../services/visual_match.dart';
 import '../theme/dcov_theme.dart';
 import '../widgets/report_meta_dialog.dart';
 import 'component_check_screen.dart';
+import 'receive_photos_screen.dart';
+import '../widgets/photo_source.dart' show isWindowsDesktop;
 
 class BulkItem {
   final BulkPhoto photo;
@@ -66,6 +68,17 @@ class _BulkCheckScreenState extends State<BulkCheckScreen> {
     ];
     if (!mounted) return;
     await _run(photos, '${photos.length} ${context.tr('photos from the gallery')}', const []);
+  }
+
+  Future<void> _fromPhone() async {
+    final files = await Navigator.push<List<File>>(context,
+        MaterialPageRoute(builder: (_) => const ReceivePhotosScreen(returnMany: true)));
+    if (files == null || files.isEmpty) return;
+    final photos = <BulkPhoto>[
+      for (final f in files) BulkPhoto(f.uri.pathSegments.last, await f.readAsBytes(), path: f.path),
+    ];
+    if (!mounted) return;
+    await _run(photos, '${photos.length} ${context.tr('photos received from phone')}', const []);
   }
 
   Future<void> _fromWord() async {
@@ -184,6 +197,12 @@ class _BulkCheckScreenState extends State<BulkCheckScreen> {
           Expanded(child: OutlinedButton.icon(onPressed: _running ? null : _fromWord,
               icon: const Icon(Icons.description_rounded), label: Text(context.tr('WORD FILE')))),
         ]),
+        if (isWindowsDesktop) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(onPressed: _running ? null : _fromPhone,
+              icon: const Icon(Icons.phone_android_rounded),
+              label: Text(context.tr('FROM A PHONE OVER WI-FI'))),
+        ],
         if (_total > 0) ...[
           const SizedBox(height: 16),
           Text(_source, style: const TextStyle(fontWeight: FontWeight.w700)),
