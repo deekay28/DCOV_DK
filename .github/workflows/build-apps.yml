@@ -257,7 +257,7 @@ jobs:
         shell: pwsh
         run: |
           git -c core.longpaths=true clone --depth 1 --branch v2.16.1 https://github.com/tensorflow/tensorflow.git C:\tf
-          cmake -S C:\tf\tensorflow\lite\c -B C:\tfb -A x64 -DTFLITE_ENABLE_GPU=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake -S C:\tf\tensorflow\lite\c -B C:\tfb -A x64 -DTFLITE_ENABLE_GPU=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:\tfb --config Release -j 4
           if ($LASTEXITCODE) { exit 1 }
