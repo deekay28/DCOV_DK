@@ -247,10 +247,10 @@ jobs:
       # binary, and cache it.
       - name: Cache TensorFlow Lite runtime
         id: tflcache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: tflite-win
-          key: tflite-c-win-x64-v2.16.1
+          key: tflite-c-win-x64-v2.16.1-exp
       - name: Build TensorFlow Lite runtime from official source
         if: steps.tflcache.outputs.cache-hit != 'true'
         working-directory: .
@@ -259,14 +259,23 @@ jobs:
           # CMake 4 refuses TF Lite's older dependencies (FP16, cpuinfo, ...)
           # without this; also reaches the nested flatc build.
           CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+        # TF Lite's static core passes TFL_STATIC_LIBRARY_BUILD to the C API,
+        # which empties TFL_CAPI_EXPORT on Windows, so the DLL would export
+        # nothing; WINDOWS_EXPORT_ALL_SYMBOLS exports the C API objects.
         run: |
           git -c core.longpaths=true clone --depth 1 --branch v2.16.1 https://github.com/tensorflow/tensorflow.git C:\tf
-          cmake -S C:\tf\tensorflow\lite\c -B C:\tfb -A x64 -DTFLITE_ENABLE_GPU=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake -S C:\tf\tensorflow\lite\c -B C:\tfb -A x64 -DTFLITE_ENABLE_GPU=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:\tfb --config Release -j 4
           if ($LASTEXITCODE) { exit 1 }
           New-Item -ItemType Directory -Force tflite-win | Out-Null
           Copy-Item C:\tfb\Release\tensorflowlite_c.dll tflite-win\libtensorflowlite_c-win.dll
+      - name: Save TensorFlow Lite runtime to the cache
+        if: steps.tflcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tflite-win
+          key: tflite-c-win-x64-v2.16.1-exp
       - name: Check the runtime runs the photo-matching model
         run: python tool/windows/check_tflite.py ../tflite-win/libtensorflowlite_c-win.dll assets/models/image_embedder.tflite
 
