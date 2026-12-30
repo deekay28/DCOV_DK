@@ -255,9 +255,13 @@ jobs:
         if: steps.tflcache.outputs.cache-hit != 'true'
         working-directory: .
         shell: pwsh
+        env:
+          # CMake 4 refuses TF Lite's older dependencies (FP16, cpuinfo, ...)
+          # without this; also reaches the nested flatc build.
+          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
         run: |
           git -c core.longpaths=true clone --depth 1 --branch v2.16.1 https://github.com/tensorflow/tensorflow.git C:\tf
-          cmake -S C:\tf\tensorflow\lite\c -B C:\tfb -A x64 -DTFLITE_ENABLE_GPU=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake -S C:\tf\tensorflow\lite\c -B C:\tfb -A x64 -DTFLITE_ENABLE_GPU=OFF -DCMAKE_BUILD_TYPE=Release
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:\tfb --config Release -j 4
           if ($LASTEXITCODE) { exit 1 }
